@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國中英文互動教學模擬系統（國一～國二） | Junior High English Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">En</div>
+        <div class="brand-text">
+          <h1>國中英文互動教學模擬系統</h1>
+          <span class="brand-level">難度國一到國二</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="score-pill" id="overallScorePill" aria-live="polite">
+          🏆 得分：0 / 25
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="openSummaryBtn">
+          📊 成績報告
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="openSettingsBtn">
+          <span class="api-status-dot" id="apiStatusDot" aria-hidden="true"></span>
+          ⚙️ Google AI 設定
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 整體作答進度 -->
+    <section class="overall-progress-card" aria-label="整體學習進度">
+      <div class="progress-meta">
+        <span id="progressText">已完成 0 / 25 題（每個單元 5 題）</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="refreshAllBtn">🎲 刷新全部題目</button>
+          <button type="button" class="btn btn-outline btn-sm" id="resetAllBtn">🔄 全部重測</button>
+        </div>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <!-- 五大單元分頁導覽 -->
+    <nav class="section-tabs" id="sectionTabs" role="tablist" aria-label="英語測驗單元"></nav>
+
+    <!-- 主測驗卡片 -->
+    <section class="quiz-stage" id="quizStage" aria-live="polite">
+      <div class="stage-header">
+        <div class="stage-title-group">
+          <h2 id="stageTitle">載入中...</h2>
+          <p id="stageDesc"></p>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div class="question-dots" id="questionDots" aria-label="本單元題號切換"></div>
+          <button type="button" class="btn btn-outline btn-sm" id="refreshSectionBtn" title="重新隨機抽取本單元 5 題">🎲 刷新本關題目</button>
+        </div>
+      </div>
+
+      <div id="questionBody"></div>
+      <div id="feedbackContainer" role="status" aria-live="polite"></div>
+
+      <footer class="stage-footer">
+        <button type="button" class="btn btn-outline" id="prevBtn">← 上一題</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="nextBtn">下一題 →</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Google AI API Key 設定視窗 (Native Dialog) -->
+  <dialog class="modal" id="settingsDialog" aria-labelledby="settingsDialogTitle">
+    <form method="dialog" id="settingsForm">
+      <div class="modal-header">
+        <h3 id="settingsDialogTitle">⚙️ Google AI (Gemini) 發音評分設定</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="closeSettingsBtn" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="apiKeyInput">Google Gemini API Key</label>
+          <input
+            type="password"
+            id="apiKeyInput"
+            placeholder="請貼上 AIzaSy... 開頭的 API Key"
+            autocomplete="off"
+          />
+          <p class="help-text">
+            用於第 5 單元「AI 口說發音考驗」，會將你的錄音送交 Google Gemini AI 進行真實語音發音評分與糾正。金鑰僅儲存在你的瀏覽器本機（localStorage），不會上傳到任何第三方伺服器。
+            <br />
+            尚未申請金鑰？可前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> 免費取得。
+          </p>
+        </div>
+
+        <div class="form-group">
+          <label for="modelSelect">Google AI 評分模型</label>
+          <select id="modelSelect">
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen（推薦：多模態語音與手寫辨識）</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（輕量極速・高承載不易忙碌）</option>
+            <option value="gemini-4-argon">gemini-4-argon（穩定高速推理）</option>
+            <option value="gemini-4-neon">gemini-4-neon（進階語音細節分析）</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="clearApiKeyBtn">清除金鑰</button>
+        <button type="submit" class="btn btn-primary" id="saveSettingsBtn">儲存設定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 成績報告與錯題總複習視窗 -->
+  <dialog class="modal" id="summaryDialog" aria-labelledby="summaryDialogTitle" style="max-width: 680px;">
+    <div class="modal-header">
+      <h3 id="summaryDialogTitle">📊 學習成績報告與錯題總複習</h3>
+      <button type="button" class="btn btn-outline btn-sm" id="closeSummaryBtn" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-body" id="summaryBody" style="max-height: 70vh; overflow-y: auto;"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" id="closeSummaryFooterBtn">繼續練習</button>
+    </div>
+  </dialog>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

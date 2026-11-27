@@ -1,0 +1,1091 @@
+/**
+ * 國一～國二英文互動教學模擬系統 - 108 課綱課本級擴充題庫 (共 90 題)
+ * 參考台灣 108 課綱（康軒／翰林／南一）七年級（國一）與八年級（國二）必學文法與單字編寫。
+ * 每次測驗與「刷新題目」皆自動抽出 25 題（每單元 5 題），平均分布於國一（13 題）與國二（12 題）！
+ */
+
+window.ENGLISH_SIM_DATA = {
+  sections: [
+    {
+      id: "vocab",
+      number: 1,
+      title: "單字遊戲",
+      subtitle: "看中文聽發音寫單字",
+      icon: "🔤",
+      description: "預設先以慢速朗讀英文發音，收錄國一至國二課本 20 個必背核心單字。"
+    },
+    {
+      id: "cloze",
+      number: 2,
+      title: "句子填填看",
+      subtitle: "英文句子空格填空",
+      icon: "✏️",
+      description: "完整涵蓋國一（be動詞、進行式、時間介系詞）與國二（過去式、比較級、不定詞與動名詞）課本句型。"
+    },
+    {
+      id: "grammar_reading",
+      number: 3,
+      title: "文法選擇題",
+      subtitle: "國一～國二課本文法選擇",
+      icon: "📖",
+      description: "收錄 108 課綱國一至國二 16 題課本必考文法選擇題，點選答案立即訂正並顯示詳解。"
+    },
+    {
+      id: "listening",
+      number: 4,
+      title: "聽音拼寫",
+      subtitle: "聽發音寫單字或短句",
+      icon: "🎧",
+      description: "聆聽英文發音（可切換慢速），練習國一～國二課本高頻單字與生活對話短句。"
+    },
+    {
+      id: "speaking",
+      number: 5,
+      title: "AI 口說發音考驗",
+      subtitle: "看句子唸英文 · Google AI 評分",
+      icon: "🎙️",
+      description: "朗讀國一～國二課本實用句子，由 Google Gemini AI 聆聽錄音並即時給予發音糾正。"
+    }
+  ],
+
+  // 單元 1 題庫：單字遊戲 (共 20 題：國一 10 題 / 國二 10 題)
+  vocab: [
+    // 國一 (10)
+    {
+      id: "v1",
+      level: "國一",
+      chinese: "朋友",
+      pos: "n. 名詞",
+      phonetic: "/frɛnd/",
+      answer: "friend",
+      example: "Amy is my good friend.",
+      exampleZh: "艾咪是我的好朋友。",
+      explanation: "【國一課本核心字】friend (n.) 意為「朋友」。記得中間是 i 在 e 前面（f-r-i-e-n-d），口訣：「好朋友最後（end）都在一起」！"
+    },
+    {
+      id: "v2",
+      level: "國一",
+      chinese: "圖書館",
+      pos: "n. 名詞",
+      phonetic: "/ˈlaɪˌbrɛri/",
+      answer: "library",
+      example: "We often study together at the library.",
+      exampleZh: "我們常一起在圖書館讀書。",
+      explanation: "【國一課本核心字】library (n.) 意為「圖書館」。注意中間第一個 r 不要漏寫（li-brar-y）。"
+    },
+    {
+      id: "v3",
+      level: "國一",
+      chinese: "早餐",
+      pos: "n. 名詞",
+      phonetic: "/ˈbrɛkfəst/",
+      answer: "breakfast",
+      example: "I eat eggs and toast for breakfast every morning.",
+      exampleZh: "我每天早上早餐吃蛋和吐司。",
+      explanation: "【國一課本核心字】breakfast (n.) 由 break + fast 組成，三餐前通常不加冠詞（for breakfast）。"
+    },
+    {
+      id: "v4",
+      level: "國一",
+      chinese: "週末",
+      pos: "n. 名詞",
+      phonetic: "/ˈwikˌɛnd/",
+      answer: "weekend",
+      example: "What do you usually do on the weekend?",
+      exampleZh: "你週末通常做什麼？",
+      explanation: "【國一課本核心字】weekend (n.) 由 week（星期）+ end（結束）組成，常說 on the weekend。"
+    },
+    {
+      id: "v5",
+      level: "國一",
+      chinese: "廚房",
+      pos: "n. 名詞",
+      phonetic: "/ˈkɪtʃən/",
+      answer: "kitchen",
+      example: "My dad is making soup in the kitchen.",
+      exampleZh: "我爸爸正在廚房煮湯。",
+      explanation: "【國一課本核心字】kitchen (n.) 中間有不發音的 t（k-i-t-c-h-e-n），別跟 chicken（雞肉）搞混喔！"
+    },
+    {
+      id: "v6",
+      level: "國一",
+      chinese: "教室",
+      pos: "n. 名詞",
+      phonetic: "/ˈklæsˌrum/",
+      answer: "classroom",
+      example: "Please keep our classroom clean.",
+      exampleZh: "請保持我們的教室整潔。",
+      explanation: "【國一課本核心字】classroom (n.) 由 class（班級）+ room（房間）合成，中間不空格。"
+    },
+    {
+      id: "v7",
+      level: "國一",
+      chinese: "回家作業",
+      pos: "n. 名詞（不可數）",
+      phonetic: "/ˈhomˌwɝk/",
+      answer: "homework",
+      example: "I always finish my homework before dinner.",
+      exampleZh: "我總是晚餐前完成回家作業。",
+      explanation: "【國一課本核心字】homework (n.) 是不可數名詞（不可加 s），由 home + work 組成。"
+    },
+    {
+      id: "v8",
+      level: "國一",
+      chinese: "醫院",
+      pos: "n. 名詞",
+      phonetic: "/ˈhɑspɪtəl/",
+      answer: "hospital",
+      example: "My aunt works as a nurse at a big hospital.",
+      exampleZh: "我阿姨在大醫院當護理師。",
+      explanation: "【國一課本核心字】hospital (n.) 拆成 hos-pi-tal 記憶，結尾是 -tal。"
+    },
+    {
+      id: "v9",
+      level: "國一",
+      chinese: "科目；主題",
+      pos: "n. 名詞",
+      phonetic: "/ˈsʌbdʒɪkt/",
+      answer: "subject",
+      example: "What is your favorite subject at school?",
+      exampleZh: "你在學校最喜歡的科目是什麼？",
+      explanation: "【國一課本核心字】subject (n.) 意為「科目」，拆成 sub-ject 很好記。"
+    },
+    {
+      id: "v10",
+      level: "國一",
+      chinese: "通常",
+      pos: "adv. 頻率副詞",
+      phonetic: "/ˈjuʒuəli/",
+      answer: "usually",
+      example: "She usually walks to school at seven.",
+      exampleZh: "她通常七點走路去上學。",
+      explanation: "【國一下頻率副詞】usually (adv.) 位置在「be 動詞之後、一般動詞之前」，注意有兩個 l（u-su-al-ly）。"
+    },
+
+    // 國二 (10)
+    {
+      id: "v11",
+      level: "國二",
+      chinese: "練習",
+      pos: "v. / n. 動詞・名詞",
+      phonetic: "/ˈpræktɪs/",
+      answer: "practice",
+      example: "You need to practice speaking English every day.",
+      exampleZh: "你需要每天練習說英文。",
+      explanation: "【國二上動名詞必背】practice (v./n.) 後面接動詞必須用 V-ing（如 practice playing）。拼法拆解：prac-tice。"
+    },
+    {
+      id: "v12",
+      level: "國二",
+      chinese: "健康的",
+      pos: "adj. 形容詞",
+      phonetic: "/ˈhɛlθi/",
+      answer: "healthy",
+      example: "Eating vegetables and fruits keeps us healthy.",
+      exampleZh: "吃蔬菜和水果讓我們保持健康。",
+      explanation: "【國二課本核心字】healthy (adj.) 由名詞 health 加上 -y 組成，注意 ea 唸短音 /ɛ/。"
+    },
+    {
+      id: "v13",
+      level: "國二",
+      chinese: "最喜愛的",
+      pos: "adj. 形容詞",
+      phonetic: "/ˈfevərɪt/",
+      answer: "favorite",
+      example: "Baseball is my favorite sport.",
+      exampleZh: "棒球是我最喜歡的運動。",
+      explanation: "【國二課本核心字】favorite (adj.) 意為「最喜愛的」，美式拼法為 fa-vor-ite。"
+    },
+    {
+      id: "v14",
+      level: "國二",
+      chinese: "記得",
+      pos: "v. 動詞",
+      phonetic: "/rɪˈmɛmbɚ/",
+      answer: "remember",
+      example: "Please remember to bring your water bottle.",
+      exampleZh: "請記得帶你的水壺。",
+      explanation: "【國二上不定詞必背】remember to V 表示「記得要去做某事」，拆成 re-mem-ber 很好記！"
+    },
+    {
+      id: "v15",
+      level: "國二",
+      chinese: "天氣",
+      pos: "n. 名詞",
+      phonetic: "/ˈwɛðɚ/",
+      answer: "weather",
+      example: "The weather in Osaka is cool in autumn.",
+      exampleZh: "大阪秋天的天氣很涼爽。",
+      explanation: "【國二課本核心字】weather (n.) 為不可數名詞（不可加 a 或 s），拼法為 wea-ther。"
+    },
+    {
+      id: "v16",
+      level: "國二",
+      chinese: "美味的",
+      pos: "adj. 形容詞",
+      phonetic: "/dɪˈlɪʃəs/",
+      answer: "delicious",
+      example: "The takoyaki in Osaka is very delicious.",
+      exampleZh: "大阪的章魚燒非常美味。",
+      explanation: "【國二課本核心字】delicious (adj.) 拆成 de-li-cious，字尾 -cious 唸 /ʃəs/。"
+    },
+    {
+      id: "v17",
+      level: "國二",
+      chinese: "節慶；祭典",
+      pos: "n. 名詞",
+      phonetic: "/ˈfɛstəvəl/",
+      answer: "festival",
+      example: "Many tourists visit the Snow Festival in Hokkaido.",
+      exampleZh: "許多遊客去北海道參觀雪祭。",
+      explanation: "【國二課本核心字】festival (n.) 拆成 fes-ti-val，如 Moon Festival（中秋節）。"
+    },
+    {
+      id: "v18",
+      level: "國二",
+      chinese: "受歡迎的",
+      pos: "adj. 形容詞",
+      phonetic: "/ˈpɑpjəlɚ/",
+      answer: "popular",
+      example: "Pokémon is very popular with students in Taiwan.",
+      exampleZh: "寶可夢在台灣學生之間非常受歡迎。",
+      explanation: "【國二下比較級常考】popular 為多音節形容詞，比較級是 more popular、最高級是 the most popular。"
+    },
+    {
+      id: "v19",
+      level: "國二",
+      chinese: "感到興奮的",
+      pos: "adj. 形容詞",
+      phonetic: "/ɪkˈsaɪtɪd/",
+      answer: "excited",
+      example: "We are excited about our school trip.",
+      exampleZh: "我們對校外教學感到很興奮。",
+      explanation: "【國二課本常考】excited 形容「人感到興奮」，exciting 形容「事物令人興奮」。拼法：ex-ci-ted。"
+    },
+    {
+      id: "v20",
+      level: "國二",
+      chinese: "假日；節日",
+      pos: "n. 名詞",
+      phonetic: "/ˈhɑləˌde/",
+      answer: "holiday",
+      example: "We had a great time during the winter holiday.",
+      exampleZh: "我們在寒假期間玩得很開心。",
+      explanation: "【國二課本核心字】holiday (n.) 拆成 ho-li-day，常說 on a holiday。"
+    }
+  ],
+
+  // 單元 2 題庫：句子填填看 (共 20 題：國一 10 題 / 國二 10 題，對應 108 課綱完整文法)
+  cloze: [
+    // 國一 (10)
+    {
+      id: "c1",
+      level: "國一",
+      before: "My mom ",
+      after: " cooking dinner in the kitchen now.",
+      hint: "提示：國一上現在進行式，請填入 be 動詞（am / is / are）",
+      chinese: "我媽媽現在正在廚房煮晚餐。",
+      answer: "is",
+      accepted: ["is"],
+      explanation: "【國一上・現在進行式】看到 now 與 cooking (V-ing)，句型為 be 動詞 + V-ing。主詞 My mom 為單數，故填 is。"
+    },
+    {
+      id: "c2",
+      level: "國一",
+      before: "He ",
+      after: " two cute dogs at home.",
+      hint: "提示：國一下現在簡單式，請填入 have 或 has",
+      chinese: "他家裡有兩隻可愛的狗。",
+      answer: "has",
+      accepted: ["has"],
+      explanation: "【國一下・第三人稱單數】主詞 He 是第三人稱單數，「有」必須用 has（I/You/We/They 才用 have）。"
+    },
+    {
+      id: "c3",
+      level: "國一",
+      before: "My sister ",
+      after: " to the library every Saturday.",
+      hint: "提示：國一下現在簡單式，請填入 go 的正確形式",
+      chinese: "我姊姊每個星期六都會去圖書館。",
+      answer: "goes",
+      accepted: ["goes"],
+      explanation: "【國一下・現在簡單式】every Saturday 表示習慣，主詞 My sister 為三單，go 字尾為 o 要加 -es 變成 goes。"
+    },
+    {
+      id: "c4",
+      level: "國一",
+      before: "There ",
+      after: " many people at the night market tonight.",
+      hint: "提示：國一上存在句，請填入 is 或 are",
+      chinese: "今晚夜市裡有很多人。",
+      answer: "are",
+      accepted: ["are"],
+      explanation: "【國一上・There is/are】看後面名詞決定單複數，many people 為複數，故填入 are。"
+    },
+    {
+      id: "c5",
+      level: "國一",
+      before: "",
+      after: " you like playing basketball after school?",
+      hint: "提示：國一下疑問句，請填入助動詞（Do / Does）",
+      chinese: "你喜歡放學後打籃球嗎？",
+      answer: "Do",
+      accepted: ["do"],
+      explanation: "【國一下・助動詞 Do/Does】一般動詞 like 形成問句，主詞為 you，句首搭配助動詞 Do。"
+    },
+    {
+      id: "c6",
+      level: "國一",
+      before: "Our English class starts ",
+      after: " nine o'clock every Monday.",
+      hint: "提示：國一下時間介系詞（at / on / in）",
+      chinese: "我們的英文課每週一九點開始。",
+      answer: "at",
+      accepted: ["at"],
+      explanation: "【國一下・時間介系詞】精確的「幾點幾分」用 at；星期幾或特定日期用 on；月份、季節、年份用 in。"
+    },
+    {
+      id: "c7",
+      level: "國一",
+      before: "Kevin can ",
+      after: " the guitar very well.",
+      hint: "提示：國一上情態助動詞 can，請填入 play 的正確形式",
+      chinese: "凱文吉他彈得非常好。",
+      answer: "play",
+      accepted: ["play"],
+      explanation: "【國一上・助動詞 can】情態助動詞 can 後面一律接「原形動詞」，不管主詞是不是三單，都直接填 play！"
+    },
+    {
+      id: "c8",
+      level: "國一",
+      before: "I ",
+      after: " at my grandma's house yesterday.",
+      hint: "提示：國一下 be 動詞過去式（was / were）",
+      chinese: "我昨天在我奶奶家。",
+      answer: "was",
+      accepted: ["was"],
+      explanation: "【國一下・be 動詞過去式】看到 yesterday（昨天），主詞 I 搭配過去式 be 動詞 was。"
+    },
+    {
+      id: "c9",
+      level: "國一",
+      before: "Let's ",
+      after: " to the park and ride bikes together!",
+      hint: "提示：國一上祈使句 Let's，請填入 go 的正確形式",
+      chinese: "我們一起去公園騎腳踏車吧！",
+      answer: "go",
+      accepted: ["go"],
+      explanation: "【國一上・Let's 祈使句】Let's (= Let us) 後面接「原形動詞」，表示「我們一起……吧！」，故填 go。"
+    },
+    {
+      id: "c10",
+      level: "國一",
+      before: "How ",
+      after: " is this cute Pikachu toy? — It is 500 dollars.",
+      hint: "提示：國一下問價錢（much / many）",
+      chinese: "這隻可愛的皮卡丘玩偶多少錢？—— 500 元。",
+      answer: "much",
+      accepted: ["much"],
+      explanation: "【國一下・詢問價錢】問多少錢固定用「How much is/are ...?」（How many 是問可數名詞的數量）。"
+    },
+
+    // 國二 (10)
+    {
+      id: "c11",
+      level: "國二",
+      before: "I ",
+      after: " my grandparents in Taichung last weekend.",
+      hint: "提示：國二上過去簡單式，請填入 visit 的過去式",
+      chinese: "我上週末去台中拜訪了我的祖父母。",
+      answer: "visited",
+      accepted: ["visited"],
+      explanation: "【國二上・過去簡單式】last weekend（上週末）為過去時間，visit 規則變化加 -ed 變成 visited。"
+    },
+    {
+      id: "c12",
+      level: "國二",
+      before: "This math test is ",
+      after: " than the last one.",
+      hint: "提示：國二下形容詞比較級，請填入 easy 的比較級",
+      chinese: "這次的數學考試比上一次簡單。",
+      answer: "easier",
+      accepted: ["easier"],
+      explanation: "【國二下・比較級】看到 than 要用比較級！easy 字尾為「子音 + y」，去 y 加 -ier 變成 easier。"
+    },
+    {
+      id: "c13",
+      level: "國二",
+      before: "My brother enjoys ",
+      after: " comic books after dinner.",
+      hint: "提示：國二上動名詞，請填入 read 的正確形式",
+      chinese: "我哥哥喜歡晚餐後看漫畫書。",
+      answer: "reading",
+      accepted: ["reading"],
+      explanation: "【國二上・動名詞 V-ing】動詞 enjoy（喜愛）後面接動詞必須用動名詞 (V-ing)，故填入 reading。"
+    },
+    {
+      id: "c14",
+      level: "國二",
+      before: "We will ",
+      after: " a baseball game at the Taipei Dome tomorrow.",
+      hint: "提示：國二下未來式 will，請填入 watch 的正確形式",
+      chinese: "我們明天將在台北大巨蛋看棒球比賽。",
+      answer: "watch",
+      accepted: ["watch"],
+      explanation: "【國二下・未來式】助動詞 will 後面一律接「原形動詞」，故直接填入 watch。"
+    },
+    {
+      id: "c15",
+      level: "國二",
+      before: "Mt. Jade is the ",
+      after: " mountain in Taiwan.",
+      hint: "提示：國二下最高級，請填入 high 的最高級",
+      chinese: "玉山是台灣最高的山。",
+      answer: "highest",
+      accepted: ["highest"],
+      explanation: "【國二下・最高級】看到 the 與範圍 in Taiwan 要用最高級，單音節 high 字尾加 -est 變成 highest。"
+    },
+    {
+      id: "c16",
+      level: "國二",
+      before: "I was ",
+      after: " my homework when the phone rang.",
+      hint: "提示：國二上過去進行式，請填入 do 的正確形式",
+      chinese: "當電話響起時，我正在寫回家作業。",
+      answer: "doing",
+      accepted: ["doing"],
+      explanation: "【國二上・過去進行式】描述過去某刻（電話響時）正在進行的動作，用 was/were + V-ing，故填 doing。"
+    },
+    {
+      id: "c17",
+      level: "國二",
+      before: "She wants to ",
+      after: " a new song on the piano.",
+      hint: "提示：國二上不定詞 to V，請填入 learn 的正確形式",
+      chinese: "她想在鋼琴上學一首新歌。",
+      answer: "learn",
+      accepted: ["learn"],
+      explanation: "【國二上・不定詞】want to 後面接「原形動詞」，表示「想要做某事」，故填 learn。"
+    },
+    {
+      id: "c18",
+      level: "國二",
+      before: "Thank you for ",
+      after: " me carry these heavy bags.",
+      hint: "提示：國二上介系詞後接動名詞，請填入 help 的正確形式",
+      chinese: "謝謝你幫我提這些重袋子。",
+      answer: "helping",
+      accepted: ["helping"],
+      explanation: "【國二上・介系詞 + V-ing】介系詞（如 for、of、about）後接動詞須改為動名詞 (V-ing)，故填 helping。"
+    },
+    {
+      id: "c19",
+      level: "國二",
+      before: "He bought a nice gift ",
+      after: " his best friend in Japan.",
+      hint: "提示：國二上授與動詞 buy，請填入介系詞（to / for）",
+      chinese: "他在日本買了一份很棒的禮物給他最好的朋友。",
+      answer: "for",
+      accepted: ["for"],
+      explanation: "【國二上・授與動詞】buy + 物 + for + 人（為某人買某物），搭配介系詞 for（give/send 則是搭配 to）。"
+    },
+    {
+      id: "c20",
+      level: "國二",
+      before: "My dad ",
+      after: " to Tokyo on a business trip last month.",
+      hint: "提示：國二上不規則過去式，請填入 go 的過去式",
+      chinese: "我爸爸上個月去東京出差。",
+      answer: "went",
+      accepted: ["went"],
+      explanation: "【國二上・不規則動詞過去式】last month 為過去時間，動詞 go 的不規則過去式為 went。"
+    }
+  ],
+
+  // 單元 3 題庫：純文法選擇題 (共 16 題：國一 8 題 / 國二 8 題，完整涵蓋 108 課綱課本文法)
+  grammar_reading: [
+    // 國一文法選擇題 (8)
+    {
+      id: "g_gr1",
+      kind: "grammar",
+      level: "國一",
+      category: "國一課本文法選擇",
+      question: "What ______ your brother do after school? — He plays basketball with his friends.",
+      options: [
+        { label: "A", text: "do" },
+        { label: "B", text: "does" },
+        { label: "C", text: "is" },
+        { label: "D", text: "are" }
+      ],
+      answer: "B",
+      explanation: "【國一下・助動詞】詢問某人平常做什麼事用「What do/does + 主詞 + do?」。主詞 your brother 為第三人稱單數，故選 (B) does。"
+    },
+    {
+      id: "g_gr2",
+      kind: "grammar",
+      level: "國一",
+      category: "國一課本文法選擇",
+      question: "Look! The baseball players are ______ on the field right now.",
+      options: [
+        { label: "A", text: "practice" },
+        { label: "B", text: "practices" },
+        { label: "C", text: "practicing" },
+        { label: "D", text: "practiced" }
+      ],
+      answer: "C",
+      explanation: "【國一上・現在進行式】看到 Look! 與 right now（現在），且前面有 are，代表現在進行式「be + V-ing」，故選 (C) practicing。"
+    },
+    {
+      id: "g_gr3",
+      kind: "grammar",
+      level: "國一",
+      category: "國一課本文法選擇",
+      question: "Lisa is never late for school. She ______ gets up early.",
+      options: [
+        { label: "A", text: "always" },
+        { label: "B", text: "never" },
+        { label: "C", text: "seldom" },
+        { label: "D", text: "not" }
+      ],
+      answer: "A",
+      explanation: "【國一下・頻率副詞】前句說麗莎上學從不遲到，所以她「總是」早起，且頻率副詞放在一般動詞 gets 前面，故選 (A) always。"
+    },
+    {
+      id: "g_gr4",
+      kind: "grammar",
+      level: "國一",
+      category: "國一課本文法選擇",
+      question: "My birthday is ______ May 12. Let's have a party!",
+      options: [
+        { label: "A", text: "at" },
+        { label: "B", text: "in" },
+        { label: "C", text: "on" },
+        { label: "D", text: "to" }
+      ],
+      answer: "C",
+      explanation: "【國一下・時間介系詞】只有月份用 in（in May），但只要加上「幾號（特定日期）」就要用 (C) on（on May 12）！"
+    },
+    {
+      id: "g_gr5",
+      kind: "grammar",
+      level: "國一",
+      category: "國一課本文法選擇",
+      question: "There ______ two cups of green tea on the table.",
+      options: [
+        { label: "A", text: "is" },
+        { label: "B", text: "am" },
+        { label: "C", text: "are" },
+        { label: "D", text: "be" }
+      ],
+      answer: "C",
+      explanation: "【國一下・量詞與存在句】tea 雖不可數，但前面有複數量詞 two cups of（兩杯），因此 be 動詞要用複數 (C) are。"
+    },
+    {
+      id: "g_gr6",
+      kind: "grammar",
+      level: "國一",
+      category: "國一課本文法選擇",
+      question: "______ quiet in the library, please. Everyone is studying.",
+      options: [
+        { label: "A", text: "Be" },
+        { label: "B", text: "Is" },
+        { label: "C", text: "Are" },
+        { label: "D", text: "Being" }
+      ],
+      answer: "A",
+      explanation: "【國一上・祈使句】quiet 是形容詞，祈使句以「原形動詞」開頭，be 動詞的原形是 (A) Be（Be quiet!）。"
+    },
+    {
+      id: "g_gr7",
+      kind: "grammar",
+      level: "國一",
+      category: "國一課本文法選擇",
+      question: "How ______ do you play basketball? — Twice a week.",
+      options: [
+        { label: "A", text: "many" },
+        { label: "B", text: "much" },
+        { label: "C", text: "old" },
+        { label: "D", text: "often" }
+      ],
+      answer: "D",
+      explanation: "【國一下・頻率問句】答句是 Twice a week（一週兩次，頻率），詢問頻率要用 (D) How often（多久一次）。"
+    },
+    {
+      id: "g_gr8",
+      kind: "grammar",
+      level: "國一",
+      category: "國一課本文法選擇",
+      question: "Where ______ you last night? I called you, but nobody answered.",
+      options: [
+        { label: "A", text: "are" },
+        { label: "B", text: "is" },
+        { label: "C", text: "was" },
+        { label: "D", text: "were" }
+      ],
+      answer: "D",
+      explanation: "【國一下・be 動詞過去式】last night（昨晚）為過去時間，主詞 you 搭配過去式 be 動詞 (D) were。"
+    },
+
+    // 國二文法選擇題 (8)
+    {
+      id: "g_gr9",
+      kind: "grammar",
+      level: "國二",
+      category: "國二課本文法選擇",
+      question: "It ______ me twenty minutes to walk to school every morning.",
+      options: [
+        { label: "A", text: "takes" },
+        { label: "B", text: "spends" },
+        { label: "C", text: "costs" },
+        { label: "D", text: "pays" }
+      ],
+      answer: "A",
+      explanation: "【國二・花費動詞】虛主詞 It 開頭表示「花費時間」固定用 take：It takes + 人 + 時間 + to V，故選 (A) takes。"
+    },
+    {
+      id: "g_gr10",
+      kind: "grammar",
+      level: "國二",
+      category: "國二課本文法選擇",
+      question: "My mom made me ______ my room before I could play video games.",
+      options: [
+        { label: "A", text: "clean" },
+        { label: "B", text: "to clean" },
+        { label: "C", text: "cleaning" },
+        { label: "D", text: "cleaned" }
+      ],
+      answer: "A",
+      explanation: "【國二下・使役動詞】make / have / let 為使役動詞，句型為「make + 受詞 + 原形動詞」，故選 (A) clean。"
+    },
+    {
+      id: "g_gr11",
+      kind: "grammar",
+      level: "國二",
+      category: "國二課本文法選擇",
+      question: "I didn't go out ______ it was raining heavily outside.",
+      options: [
+        { label: "A", text: "so" },
+        { label: "B", text: "because" },
+        { label: "C", text: "but" },
+        { label: "D", text: "or" }
+      ],
+      answer: "B",
+      explanation: "【國二上・從屬連接詞】前句是結果（沒出門），後句是原因（外面下大雨），引導原因要用 (B) because。"
+    },
+    {
+      id: "g_gr12",
+      kind: "grammar",
+      level: "國二",
+      category: "國二課本文法選擇",
+      question: "______ sports every day is good for your health.",
+      options: [
+        { label: "A", text: "Play" },
+        { label: "B", text: "Plays" },
+        { label: "C", text: "Playing" },
+        { label: "D", text: "Played" }
+      ],
+      answer: "C",
+      explanation: "【國二上・動名詞當主詞】動詞片語放在句首當主詞時，必須改成動名詞 (V-ing) 或不定詞 (To V)，故選 (C) Playing。"
+    },
+    {
+      id: "g_gr13",
+      kind: "grammar",
+      level: "國二",
+      category: "國二課本文法選擇",
+      question: "This comic book is ______ than that one. Let's read it!",
+      options: [
+        { label: "A", text: "interesting" },
+        { label: "B", text: "more interesting" },
+        { label: "C", text: "most interesting" },
+        { label: "D", text: "interestinger" }
+      ],
+      answer: "B",
+      explanation: "【國二下・多音節比較級】看到 than 要用比較級；interesting 為多音節形容詞，比較級須在前面加 more，故選 (B)。"
+    },
+    {
+      id: "g_gr14",
+      kind: "grammar",
+      level: "國二",
+      category: "國二課本文法選擇",
+      question: "I have two pens. One is blue, and ______ is red.",
+      options: [
+        { label: "A", text: "another" },
+        { label: "B", text: "other" },
+        { label: "C", text: "the other" },
+        { label: "D", text: "others" }
+      ],
+      answer: "C",
+      explanation: "【國二下・不定代名詞】總共「兩個」東西時，一個說 one，剩下的「另一個」特定對象要用 (C) the other。"
+    },
+    {
+      id: "g_gr15",
+      kind: "grammar",
+      level: "國二",
+      category: "國二課本文法選擇",
+      question: "When I got home, my sister ______ a movie in the living room.",
+      options: [
+        { label: "A", text: "watches" },
+        { label: "B", text: "is watching" },
+        { label: "C", text: "was watching" },
+        { label: "D", text: "will watch" }
+      ],
+      answer: "C",
+      explanation: "【國二上・過去進行式】When 連接過去式 got home（到家時），當時正在進行的動作要用過去進行式 (C) was watching。"
+    },
+    {
+      id: "g_gr16",
+      kind: "grammar",
+      level: "國二",
+      category: "國二課本文法選擇",
+      question: "My aunt gave a cute toy ______ me on my birthday.",
+      options: [
+        { label: "A", text: "to" },
+        { label: "B", text: "for" },
+        { label: "C", text: "of" },
+        { label: "D", text: "at" }
+      ],
+      answer: "A",
+      explanation: "【國二上・授與動詞】give + 物 + to + 人（把某物給某人），搭配介系詞 (A) to（buy/make 則搭配 for）。"
+    }
+  ],
+
+  // 單元 4 題庫：聽音拼寫 (10 個單字 + 8 個短句，共 18 題，全為國一～國二課本範圍)
+  listening: [
+    // 單字聽寫 (國一 5 / 國二 5)
+    {
+      id: "l1",
+      level: "國一",
+      kind: "單字聽寫",
+      audioText: "music",
+      answer: "music",
+      accepted: ["music"],
+      chinese: "音樂",
+      phonetic: "/ˈmjuzɪk/",
+      explanation: "【國一課本字】music (n.) 注意字尾是 c 不是 k（m-u-s-i-c），常搭配 listen to music。"
+    },
+    {
+      id: "l2",
+      level: "國一",
+      kind: "單字聽寫",
+      audioText: "tomorrow",
+      answer: "tomorrow",
+      accepted: ["tomorrow"],
+      chinese: "明天",
+      phonetic: "/təˈmɑro/",
+      explanation: "【國一課本字】tomorrow (n./adv.) 記憶口訣：「一個 m、兩個 r」（to-mor-row）！"
+    },
+    {
+      id: "l3",
+      level: "國一",
+      kind: "單字聽寫",
+      audioText: "baseball",
+      answer: "baseball",
+      accepted: ["baseball"],
+      chinese: "棒球",
+      phonetic: "/ˈbesˌbɔl/",
+      explanation: "【國一課本字】baseball (n.) 由 base（壘包）+ ball（球）組成，中間不空格。"
+    },
+    {
+      id: "l4",
+      level: "國一",
+      kind: "單字聽寫",
+      audioText: "student",
+      answer: "student",
+      accepted: ["student"],
+      chinese: "學生",
+      phonetic: "/ˈstudənt/",
+      explanation: "【國一課本字】student (n.) 拆成 stu-dent 很好記。"
+    },
+    {
+      id: "l5",
+      level: "國一",
+      kind: "單字聽寫",
+      audioText: "evening",
+      answer: "evening",
+      accepted: ["evening"],
+      chinese: "傍晚；晚上",
+      phonetic: "/ˈivnɪŋ/",
+      explanation: "【國一課本字】evening (n.) 口語唸兩音節，記得中間的 e 不要漏寫（eve-ning）。"
+    },
+    {
+      id: "l6",
+      level: "國二",
+      kind: "單字聽寫",
+      audioText: "popular",
+      answer: "popular",
+      accepted: ["popular"],
+      chinese: "受歡迎的",
+      phonetic: "/ˈpɑpjəlɚ/",
+      explanation: "【國二課本字】popular (adj.) 注意字尾是 -lar（pop-u-lar）。"
+    },
+    {
+      id: "l7",
+      level: "國二",
+      kind: "單字聽寫",
+      audioText: "holiday",
+      answer: "holiday",
+      accepted: ["holiday"],
+      chinese: "假日；節日",
+      phonetic: "/ˈhɑləˌde/",
+      explanation: "【國二課本字】holiday (n.) 拆成 ho-li-day，常說 on a holiday。"
+    },
+    {
+      id: "l8",
+      level: "國二",
+      kind: "單字聽寫",
+      audioText: "excited",
+      answer: "excited",
+      accepted: ["excited"],
+      chinese: "感到興奮的",
+      phonetic: "/ɪkˈsaɪtɪd/",
+      explanation: "【國二課本字】excited (adj.) 形容人「感到興奮的」，拼法注意 ex-ci-ted。"
+    },
+    {
+      id: "l9",
+      level: "國二",
+      kind: "單字聽寫",
+      audioText: "delicious",
+      answer: "delicious",
+      accepted: ["delicious"],
+      chinese: "美味的",
+      phonetic: "/dɪˈlɪʃəs/",
+      explanation: "【國二課本字】delicious (adj.) 意為「美味的」，拼法拆解：de-li-cious。"
+    },
+    {
+      id: "l10",
+      level: "國二",
+      kind: "單字聽寫",
+      audioText: "different",
+      answer: "different",
+      accepted: ["different"],
+      chinese: "不同的",
+      phonetic: "/ˈdɪfərənt/",
+      explanation: "【國二課本字】different (adj.) 口語常唸成兩音節，記得中間的 e 不要漏寫（dif-fer-ent）。"
+    },
+
+    // 短句聽寫 (國一 4 / 國二 4)
+    {
+      id: "l11",
+      level: "國一",
+      kind: "短句聽寫",
+      audioText: "How are you?",
+      answer: "How are you?",
+      accepted: ["how are you"],
+      chinese: "你好嗎？",
+      phonetic: "國一上常用問候句",
+      explanation: "最常用的打招呼問句「How are you?」，疑問句句尾記得加問號。"
+    },
+    {
+      id: "l12",
+      level: "國一",
+      kind: "短句聽寫",
+      audioText: "Please open the door.",
+      answer: "Please open the door.",
+      accepted: ["please open the door"],
+      chinese: "請打開門。",
+      phonetic: "國一上祈使句",
+      explanation: "禮貌祈使句「Please + 原形動詞」，表示請求或指示。"
+    },
+    {
+      id: "l13",
+      level: "國一",
+      kind: "短句聽寫",
+      audioText: "What time is it?",
+      answer: "What time is it?",
+      accepted: ["what time is it"],
+      chinese: "現在幾點了？",
+      phonetic: "國一下詢問時間",
+      explanation: "詢問現在時間的標準句型「What time is it?」。"
+    },
+    {
+      id: "l14",
+      level: "國一",
+      kind: "短句聽寫",
+      audioText: "She is reading a book.",
+      answer: "She is reading a book.",
+      accepted: ["she is reading a book"],
+      chinese: "她正在看書。",
+      phonetic: "國一上現在進行式",
+      explanation: "現在進行式「be 動詞 + V-ing」，表示現在正在進行的動作。"
+    },
+    {
+      id: "l15",
+      level: "國二",
+      kind: "短句聽寫",
+      audioText: "What did you do yesterday?",
+      answer: "What did you do yesterday?",
+      accepted: ["what did you do yesterday"],
+      chinese: "你昨天做了什麼？",
+      phonetic: "國二上過去式問句",
+      explanation: "國二必考過去式問句！時間是 yesterday，助動詞用 did，後面的動詞 do 恢復原形。"
+    },
+    {
+      id: "l16",
+      level: "國二",
+      kind: "短句聽寫",
+      audioText: "How was your weekend?",
+      answer: "How was your weekend?",
+      accepted: ["how was your weekend"],
+      chinese: "你週末過得如何？",
+      phonetic: "國二上過去式問句",
+      explanation: "詢問過去的週末要用過去式 be 動詞 was。"
+    },
+    {
+      id: "l17",
+      level: "國二",
+      kind: "短句聽寫",
+      audioText: "I want to visit Japan next year.",
+      answer: "I want to visit Japan next year.",
+      accepted: ["i want to visit japan next year"],
+      chinese: "我明年想去日本旅遊。",
+      phonetic: "國二上不定詞 to V",
+      explanation: "want to 後接原形動詞 visit，國名 Japan 字首記得大寫。"
+    },
+    {
+      id: "l18",
+      level: "國二",
+      kind: "短句聽寫",
+      audioText: "Don't forget to bring your umbrella.",
+      answer: "Don't forget to bring your umbrella.",
+      accepted: ["don't forget to bring your umbrella", "do not forget to bring your umbrella"],
+      chinese: "別忘了帶你的雨傘。",
+      phonetic: "國二上不定詞片語",
+      explanation: "否定祈使句 Don't forget to + 原形動詞，umbrella 注意有兩個 l。"
+    }
+  ],
+
+  // 單元 5 題庫：AI 口說發音考驗 (共 16 題：國一 8 題 / 國二 8 題)
+  speaking: [
+    // 國一 (8)
+    {
+      id: "s1",
+      level: "國一",
+      sentence: "Can you help me, please?",
+      chinese: "請問你可以幫我嗎？",
+      focusTip: "發音重點：help 尾音 p 輕唸；please 母音拉長 /pliz/；疑問句句尾語調微微上揚。",
+      explanation: "【國一課本句型】情態助動詞 can 的禮貌請求句，句尾語調輕輕上揚聽起來更親切。"
+    },
+    {
+      id: "s2",
+      level: "國一",
+      sentence: "I go to school by bus.",
+      chinese: "我搭公車去上學。",
+      focusTip: "發音重點：school 唸 /skul/ 不要漏掉尾音 l；by bus 的 s 要唸清楚 /bʌs/。",
+      explanation: "【國一課本句型】表達交通方式用「by + 交通工具（不加 a/the）」。"
+    },
+    {
+      id: "s3",
+      level: "國一",
+      sentence: "I like to listen to music after school.",
+      chinese: "我喜歡放學後聽音樂。",
+      focusTip: "發音重點：listen 的 t 不發音 /ˈlɪsn/；music 重音在第一音節。",
+      explanation: "【國一課本句型】注意 listen 中間的 t 是不發音的，唸起來更流暢道地！"
+    },
+    {
+      id: "s4",
+      level: "國一",
+      sentence: "There are three apples on the table.",
+      chinese: "桌子上有三顆蘋果。",
+      focusTip: "發音重點：There 和 three 都要咬舌唸 th；apples 結尾的 s 唸 /z/。",
+      explanation: "【國一上・存在句】練習 th 咬舌音的好句子，注意 three 不要唸成 tree 喔！"
+    },
+    {
+      id: "s5",
+      level: "國一",
+      sentence: "My brother plays basketball every afternoon.",
+      chinese: "我哥哥每天下午打籃球。",
+      focusTip: "發音重點：plays 結尾 s 唸 /z/；basketball 重音在第一音節 bas-。",
+      explanation: "【國一下・三單現在式】朗讀時別漏掉 plays 的字尾 /z/ 音。"
+    },
+    {
+      id: "s6",
+      level: "國一",
+      sentence: "She usually eats breakfast at seven.",
+      chinese: "她通常七點吃早餐。",
+      focusTip: "發音重點：usually 唸 /ˈjuʒuəli/；eats 尾音 /ts/ 清楚；seven 的 v 輕咬下唇。",
+      explanation: "【國一下・頻率副詞】usually 放在一般動詞 eats 前面，時間七點前用 at。"
+    },
+    {
+      id: "s7",
+      level: "國一",
+      sentence: "Let's play baseball at the park today.",
+      chinese: "我們今天一起去公園打棒球吧。",
+      focusTip: "發音重點：Let's 尾音 /ts/；baseball 重音在 base-；park 捲舌 r 清楚。",
+      explanation: "【國一上・祈使句】Let's + 原形動詞，用於邀約朋友一起活動！"
+    },
+    {
+      id: "s8",
+      level: "國一",
+      sentence: "How much is this cute toy?",
+      chinese: "這隻可愛的玩具多少錢？",
+      focusTip: "發音重點：much 尾音 /tʃ/；cute 唸 /kjut/；Wh- 問句句尾語調自然下降。",
+      explanation: "【國一下・問價錢】去逛寶可夢中心或日本商店時最實用的問價句！"
+    },
+
+    // 國二 (8)
+    {
+      id: "s9",
+      level: "國二",
+      sentence: "I visited my uncle in Taipei last weekend.",
+      chinese: "我上週末去台北拜訪了我叔叔。",
+      focusTip: "發音重點：visited 字尾 -ed 唸 /ɪd/（vi-si-ted 三音節）；last weekend 尾音清晰。",
+      explanation: "【國二上・過去簡單式】動詞字尾是 t 或 d 加 -ed 時要唸出 /ɪd/。"
+    },
+    {
+      id: "s10",
+      level: "國二",
+      sentence: "Summer is much hotter than spring in Taiwan.",
+      chinese: "台灣的夏天比春天熱得多。",
+      focusTip: "發音重點：much 語氣稍微加強；than 咬舌唸 /ðæn/；spring 注意 sp- 連音。",
+      explanation: "【國二下・比較級】用 much 修飾比較級表示「……得多」。"
+    },
+    {
+      id: "s11",
+      level: "國二",
+      sentence: "We are going to watch a baseball game tonight.",
+      chinese: "我們今晚打算去看一場棒球比賽。",
+      focusTip: "發音重點：watch 尾音 /tʃ/ 清楚；tonight 重音在第二音節。",
+      explanation: "【國二下・未來式】be going to + 原形動詞，表達已經計畫好的活動。"
+    },
+    {
+      id: "s12",
+      level: "國二",
+      sentence: "Reading English stories is fun and helpful.",
+      chinese: "閱讀英文故事既有趣又有幫助。",
+      focusTip: "發音重點：stories 複數字尾唸 /z/；helpful 重音在 help。",
+      explanation: "【國二上・動名詞主詞】動名詞片語當主詞時視為單數，搭配動詞 is。"
+    },
+    {
+      id: "s13",
+      level: "國二",
+      sentence: "Osaka is famous for its delicious street food.",
+      chinese: "大阪以美味的街頭小吃聞名。",
+      focusTip: "發音重點：famous 重音在 fa-；delicious 唸 /dɪˈlɪʃəs/；street 注意 str- 連音。",
+      explanation: "【國二旅遊實用句】be famous for（以……聞名）是介紹城市特色必背片語！"
+    },
+    {
+      id: "s14",
+      level: "國二",
+      sentence: "I was doing my homework when you called.",
+      chinese: "你打電話來時，我正在寫作業。",
+      focusTip: "發音重點：homework 重音在 home-；called 字尾 -ed 唸 /d/。",
+      explanation: "【國二上・過去進行式＋when】描述過去某動作正在進行時，另一個動作突然發生。"
+    },
+    {
+      id: "s15",
+      level: "國二",
+      sentence: "The deer in Nara Park bow politely for crackers.",
+      chinese: "奈良公園的鹿會為了仙貝有禮貌地鞠躬。",
+      focusTip: "發音重點：politely 重音在 -lite-；crackers 複數尾音 /z/。",
+      explanation: "【國二下・情狀副詞】politely（有禮貌地）修飾動詞 bow（鞠躬）。"
+    },
+    {
+      id: "s16",
+      level: "國二",
+      sentence: "Taking the Shinkansen to Kyoto is very fast.",
+      chinese: "搭新幹線去京都非常快。",
+      focusTip: "發音重點：Taking 重音在第一音節；very 的 v 咬下唇；fast 尾音 st 清楚。",
+      explanation: "【國二上・動名詞當主詞】用 Taking... 當主詞介紹日本交通特色！"
+    }
+  ]
+};
