@@ -44,6 +44,7 @@
     liveUserTranscript: "",
     liveAiTranscript: "",
     liveLastSentQuestionId: null,
+    liveRecordedPcmChunks: [], // 暫存目前這題的 16kHz PCM 語音片段，評分後供解答區「你的錄音回放」播放
     isEvaluating: false
   };
 
@@ -1250,6 +1251,14 @@
               ? `<div><strong>你的手寫字跡：</strong><img class="handwriting-preview-img" src="${res.handwritingImage}" alt="學生手寫英文作答紀錄" /></div>`
               : ""
           }
+          ${
+            res.audioUrl
+              ? `<div style="margin-top:6px;">
+                   <strong>你的錄音回放：</strong>
+                   <audio controls src="${res.audioUrl}" style="height:34px; max-width:100%; margin-top:4px; display:block;"></audio>
+                 </div>`
+              : ""
+          }
         </div>
 
         <div class="explanation-box">
@@ -1295,6 +1304,7 @@
     state.liveLastSentQuestionId = q.id;
     state.liveUserTranscript = "";
     state.liveAiTranscript = "";
+    state.liveRecordedPcmChunks = [];
     state.liveWs.send(
       JSON.stringify({
         clientContent: {
@@ -1474,6 +1484,13 @@
 
       const inputSamples = e.inputBuffer.getChannelData(0);
       const pcm16 = downsampleToInt16Pcm(inputSamples, inputRate, 16000);
+      // 僅在聆聽學生開口時暫存語音片段（最多保留近 18 秒），供解答區「你的錄音回放」使用
+      if (state.liveStatus === "listening") {
+        state.liveRecordedPcmChunks.push(pcm16);
+        if (state.liveRecordedPcmChunks.length > 220) {
+          state.liveRecordedPcmChunks.shift();
+        }
+      }
       const base64Pcm = arrayBufferToBase64(pcm16.buffer);
 
       state.liveWs.send(
@@ -1510,6 +1527,8 @@
           const q = getCurrentQuestion();
           if (q && state.sectionId === "speaking") {
             const scoreNum = Number.isFinite(Number(args.score)) ? Number(args.score) : args.is_correct ? 85 : 55;
+            const playbackUrl = buildWavUrlFromInt16Chunks(state.liveRecordedPcmChunks, 16000);
+            state.liveRecordedPcmChunks = [];
             state.results[q.id] = {
               isCorrect: Boolean(args.is_correct),
               userAnswer: args.heard_text || state.liveUserTranscript || "（即時語音）",
@@ -1518,7 +1537,8 @@
               aiScore: Math.max(0, Math.min(100, Math.round(scoreNum))),
               explanation: `${escapeHtml(args.feedback_zh || "已完成即時語音評分！")}<br><br><strong>課本重點補充：</strong>${escapeHtml(q.explanation)}`,
               tips: args.pronunciation_tips || "",
-              speakText: q.sentence
+              speakText: q.sentence,
+              audioUrl: playbackUrl
             };
             updateOverallProgress();
             renderTabs();
@@ -1670,9 +1690,46 @@
     return out;
   }
 
+  function buildWavUrlFromInt16Chunks(chunks, sampleRate = 16000) {
+    if (!chunks || !chunks.length) return "";
+    const totalSamples = chunks.reduce((sum, arr) => sum + arr.length, 0);
+    if (totalSamples < sampleRate * 0.25) return "";
+
+    const buffer = new ArrayBuffer(44 + totalSamples * 2);
+    const view = new DataView(buffer);
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    };
+
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + totalSamples * 2, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, totalSamples * 2, true);
+
+    const out = new Int16Array(buffer, 44, totalSamples);
+    let offset = 0;
+    for (const chunk of chunks) {
+      out.set(chunk, offset);
+      offset += chunk.length;
+    }
+
+    const blob = new Blob([buffer], { type: "audio/wav" });
+    return URL.createObjectURL(blob);
+  }
+
   function stopRecordingCleanup() {
     state.liveStatus = "idle";
     state.liveLastSentQuestionId = null;
+    state.liveRecordedPcmChunks = [];
     if (state.liveMeterRafId) cancelAnimationFrame(state.liveMeterRafId);
     state.liveMeterRafId = null;
 
