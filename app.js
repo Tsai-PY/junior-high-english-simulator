@@ -1314,32 +1314,12 @@
   }
 
   function sendLiveQuestionContext(q) {
-    if (!state.liveWs || state.liveWs.readyState !== WebSocket.OPEN) return;
+    // 切換到下一題時，保留已授權的麥克風，無縫重建乾淨的 Gemini Live WebSocket，確保第 2～5 題與第 1 題完全一樣穩定出解答！
     state.liveLastSentQuestionId = q.id;
-    state.liveUserTranscript = "";
-    state.liveAiTranscript = "";
-    state.liveTurnScored = false;
-    state.liveRecordedPcmChunks = [];
-    state.liveWs.send(
-      JSON.stringify({
-        clientContent: {
-          turns: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text: `【已切換新題目】現在的目標英文句子是：「${q.sentence}」（中文：${q.chinese}；發音重點：${q.focusTip}）。請等待學生開口唸完後再呼叫 record_pronunciation_result 並給予語音講評。`
-                }
-              ]
-            }
-          ],
-          turnComplete: false
-        }
-      })
-    );
+    startGeminiLiveSession(q, true);
   }
 
-  async function startGeminiLiveSession(q) {
+  async function startGeminiLiveSession(q, reuseMic = false) {
     if (!state.apiKey) {
       openSettingsDialog();
       return;
@@ -1350,22 +1330,34 @@
       return;
     }
 
+    const existingStream = reuseMic ? state.liveMediaStream : null;
+    if (reuseMic) {
+      // 保留麥克風串流不中斷，僅關閉舊 WebSocket 與舊音訊處理節點
+      state.liveMediaStream = null;
+    }
     stopRecordingCleanup();
+    if (existingStream) {
+      state.liveMediaStream = existingStream;
+    }
+
     state.liveStatus = "connecting";
     state.liveUserTranscript = "";
     state.liveAiTranscript = "";
     state.liveTurnScored = false;
+    state.liveRecordedPcmChunks = [];
     state.liveLastSentQuestionId = q.id;
     renderStage();
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
-        }
-      });
+      const stream =
+        state.liveMediaStream ||
+        (await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        }));
       state.liveMediaStream = stream;
 
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1448,6 +1440,7 @@
       };
 
       ws.onclose = (ev) => {
+        if (state.liveWs !== ws) return;
         const wasConnecting = state.liveStatus === "connecting";
         const reason = ev.reason || "";
         stopRecordingCleanup();
@@ -1817,12 +1810,15 @@
       state.liveMediaStream = null;
     }
     if (state.liveWs) {
+      const oldWs = state.liveWs;
+      state.liveWs = null;
       try {
-        if (state.liveWs.readyState === WebSocket.OPEN || state.liveWs.readyState === WebSocket.CONNECTING) {
-          state.liveWs.close(1000, "User closed");
+        oldWs.onclose = null;
+        oldWs.onmessage = null;
+        if (oldWs.readyState === WebSocket.OPEN || oldWs.readyState === WebSocket.CONNECTING) {
+          oldWs.close(1000, "User closed");
         }
       } catch (_) {}
-      state.liveWs = null;
     }
     state.liveAnalyser = null;
   }
