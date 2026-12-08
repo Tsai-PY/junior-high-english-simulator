@@ -44,6 +44,7 @@
     liveUserTranscript: "",
     liveAiTranscript: "",
     liveLastSentQuestionId: null,
+    liveTurnScored: false,
     liveRecordedPcmChunks: [], // 暫存目前這題的 16kHz PCM 語音片段，評分後供解答區「你的錄音回放」播放
     isEvaluating: false
   };
@@ -702,7 +703,10 @@
                  </button>`
               : isConnecting
                 ? `<button type="button" class="btn btn-primary" disabled>⏳ 正在連線 Gemini Live...</button>`
-                : `<button type="button" class="btn btn-danger" id="stopLiveBtn">
+                : `<button type="button" class="btn btn-success" id="liveFinishTurnBtn">
+                     ✅ 我唸完了（立即評分）
+                   </button>
+                   <button type="button" class="btn btn-danger" id="stopLiveBtn">
                      🔇 結束即時語音連線
                    </button>`
           }
@@ -741,6 +745,16 @@
     const startLiveBtn = document.getElementById("startLiveBtn");
     if (startLiveBtn) {
       startLiveBtn.addEventListener("click", () => startGeminiLiveSession(q));
+    }
+
+    const finishTurnBtn = document.getElementById("liveFinishTurnBtn");
+    if (finishTurnBtn) {
+      finishTurnBtn.addEventListener("click", () => {
+        if (state.liveWs && state.liveWs.readyState === WebSocket.OPEN) {
+          // Hybrid VAD：主動通知 Gemini Live 使用者已唸完，加速立即回覆評分
+          state.liveWs.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+        }
+      });
     }
 
     const stopLiveBtn = document.getElementById("stopLiveBtn");
@@ -1304,6 +1318,7 @@
     state.liveLastSentQuestionId = q.id;
     state.liveUserTranscript = "";
     state.liveAiTranscript = "";
+    state.liveTurnScored = false;
     state.liveRecordedPcmChunks = [];
     state.liveWs.send(
       JSON.stringify({
@@ -1339,6 +1354,7 @@
     state.liveStatus = "connecting";
     state.liveUserTranscript = "";
     state.liveAiTranscript = "";
+    state.liveTurnScored = false;
     state.liveLastSentQuestionId = q.id;
     renderStage();
 
@@ -1529,6 +1545,7 @@
             const scoreNum = Number.isFinite(Number(args.score)) ? Number(args.score) : args.is_correct ? 85 : 55;
             const playbackUrl = buildWavUrlFromInt16Chunks(state.liveRecordedPcmChunks, 16000);
             state.liveRecordedPcmChunks = [];
+            state.liveTurnScored = true;
             state.results[q.id] = {
               isCorrect: Boolean(args.is_correct),
               userAnswer: args.heard_text || state.liveUserTranscript || "（即時語音）",
@@ -1588,15 +1605,61 @@
     }
 
     if (sc.turnComplete) {
+      // 保底機制：若 Gemini Live 直接用語音講評完畢但未呼叫 toolCall，仍立即依據即時逐字稿與錄音顯示下方解答區！
+      const q = getCurrentQuestion();
+      const hasAnySpeech = Boolean(state.liveAiTranscript || state.liveUserTranscript || state.liveRecordedPcmChunks.length > 0);
+      if (!state.liveTurnScored && q && state.sectionId === "speaking" && hasAnySpeech) {
+        const heard = state.liveUserTranscript.trim();
+        const aiReply = state.liveAiTranscript.trim();
+
+        // 1. 優先從 AI 老師講評文字中擷取分數（例如 "85分" / "90 分"）
+        const scoreMatch = aiReply.match(/(\d{1,3})\s*分/);
+        let aiScore = scoreMatch ? Math.max(0, Math.min(100, Number(scoreMatch[1]))) : null;
+
+        // 2. 若講評中未提及明確數字，依學生實際唸出的單字吻合度估算分數
+        if (aiScore === null) {
+          if (heard) {
+            const targetWords = normalizeText(q.sentence).split(" ").filter(Boolean);
+            const heardWords = normalizeText(heard).split(" ").filter(Boolean);
+            const matched = targetWords.filter((w) => heardWords.includes(w)).length;
+            aiScore = targetWords.length ? Math.round((matched / targetWords.length) * 100) : 75;
+          } else {
+            aiScore = /很棒|正確|標準|通過|不錯|很好/.test(aiReply) ? 85 : 65;
+          }
+        }
+
+        const isCorrect = aiScore >= 70;
+        const playbackUrl = buildWavUrlFromInt16Chunks(state.liveRecordedPcmChunks, 16000);
+        state.liveRecordedPcmChunks = [];
+        state.liveTurnScored = true;
+
+        state.results[q.id] = {
+          isCorrect,
+          userAnswer: heard || "（即時語音）",
+          heardText: heard || "（已完成語音辨識）",
+          correctAnswer: q.sentence,
+          aiScore,
+          explanation: `${escapeHtml(aiReply || "AI 老師已完成即時語音講評！")}<br><br><strong>課本重點補充：</strong>${escapeHtml(q.explanation)}`,
+          tips: q.focusTip,
+          speakText: q.sentence,
+          audioUrl: playbackUrl
+        };
+        updateOverallProgress();
+        renderTabs();
+        renderQuestionDots();
+        renderFeedback(q, state.results[q.id]);
+      }
+
       state.liveStatus = "listening";
       updateLiveStatusUI();
-      // 下一輪重新收集逐字稿
+      // 下一輪重新收集逐字稿與評分狀態
       setTimeout(() => {
         if (state.liveStatus === "listening") {
           state.liveUserTranscript = "";
           state.liveAiTranscript = "";
+          state.liveTurnScored = false;
         }
-      }, 2500);
+      }, 1200);
     }
   }
 
