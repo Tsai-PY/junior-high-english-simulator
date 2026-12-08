@@ -30,16 +30,20 @@
     apiKey: localStorage.getItem(STORAGE_KEY_API) || "",
     model: localStorage.getItem(STORAGE_KEY_MODEL) || "gemini-4-hydrogen",
 
-    // Recording state for Section 5
-    isRecording: false,
-    mediaRecorder: null,
-    mediaStream: null,
-    audioChunks: [],
-    audioContext: null,
-    analyser: null,
-    meterRafId: null,
-    recordStartTime: 0,
-    recordTimerId: null,
+    // Gemini Live API (gemini-3.8-live) 即時語音連線狀態（第 5 關）
+    liveStatus: "idle", // "idle" | "connecting" | "listening" | "speaking"
+    liveWs: null,
+    liveMediaStream: null,
+    liveInputCtx: null,
+    liveProcessor: null,
+    liveAnalyser: null,
+    liveMeterRafId: null,
+    livePlaybackCtx: null,
+    liveNextPlayTime: 0,
+    liveActiveSources: [],
+    liveUserTranscript: "",
+    liveAiTranscript: "",
+    liveLastSentQuestionId: null,
     isEvaluating: false
   };
 
@@ -358,7 +362,7 @@
 
     dom.questionDots.querySelectorAll(".q-dot").forEach((dot) => {
       dot.addEventListener("click", () => {
-        stopRecordingCleanup();
+        if (state.sectionId !== "speaking") stopRecordingCleanup();
         state.indices[state.sectionId] = Number(dot.dataset.idx);
         renderAll();
       });
@@ -656,17 +660,24 @@
     });
   }
 
-  // --- Section 5: 看英文句子考發音 (Google AI 評分) ---
+  // --- Section 5: 看英文句子考發音 (Google Gemini Live API 即時語音串流) ---
   function renderSpeakingQuestion(q, existing) {
     const hasKey = Boolean(state.apiKey);
+    const isLive = state.liveStatus === "listening" || state.liveStatus === "speaking";
+    const isConnecting = state.liveStatus === "connecting";
+
+    // 若 Live 連線中且切換了題目，即時通知 Gemini Live 更新目標句子（免重新連線）
+    if (isLive && state.liveLastSentQuestionId !== q.id) {
+      sendLiveQuestionContext(q);
+    }
 
     dom.questionBody.innerHTML = `
       <div class="ai-mode-banner ${hasKey ? "ready" : ""}">
         <div>
           ${
             hasKey
-              ? `✅ <strong>Google AI 語音評分已就緒</strong>（使用模型：<code>${escapeHtml(state.model)}</code>）— 錄音後將由 Google AI 聆聽並即時糾正發音。`
-              : `⚠️ <strong>尚未設定 Google AI API Key</strong> — 請點擊右側設定金鑰以啟用 Google AI 真實語音發音評分；或先使用「免金鑰語音辨識試用」。`
+              ? `✅ <strong>Google Gemini Live 即時口說已就緒</strong>（模型：<code>gemini-3.8-live</code>）— 開啟後直接開口唸，不用按停止錄音，AI 會即時聽完語音糾正並自動評分！`
+              : `⚠️ <strong>尚未設定 Google AI API Key</strong> — 請點擊右側設定金鑰以啟用 Gemini Live 即時語音評分；或先使用「免金鑰語音辨識試用」。`
           }
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="bannerSettingsBtn">
@@ -674,7 +685,7 @@
         </button>
       </div>
 
-      <span class="q-tag">🎙️ AI 英語口說發音測驗</span>${renderLevelBadge(q.level)}
+      <span class="q-tag">🎙️ Gemini Live 即時口說發音測驗</span>${renderLevelBadge(q.level)}
       <div class="speaking-card">
         <p class="speaking-sentence">${escapeHtml(q.sentence)}</p>
         <p class="speaking-zh">${escapeHtml(q.chinese)}</p>
@@ -684,17 +695,19 @@
           <button type="button" class="btn btn-outline" id="demoSpeakBtn">🔊 先聽示範發音</button>
 
           ${
-            !state.isRecording
-              ? `<button type="button" class="btn btn-primary" id="startRecordBtn" ${state.isEvaluating ? "disabled" : ""}>
-                   ${state.isEvaluating ? "⏳ Google AI 評分中..." : "🎙️ 開始錄音（Google AI 評分）"}
+            !isLive && !isConnecting
+              ? `<button type="button" class="btn btn-primary" id="startLiveBtn" ${state.isEvaluating ? "disabled" : ""}>
+                   🎙️ 開啟 AI 即時口說評分（免錄音）
                  </button>`
-              : `<button type="button" class="btn btn-danger" id="stopRecordBtn">
-                   ⏹️ 停止錄音並送交評分 (<span id="recSeconds">0</span>s)
-                 </button>`
+              : isConnecting
+                ? `<button type="button" class="btn btn-primary" disabled>⏳ 正在連線 Gemini Live...</button>`
+                : `<button type="button" class="btn btn-danger" id="stopLiveBtn">
+                     🔇 結束即時語音連線
+                   </button>`
           }
 
           ${
-            !hasKey && !state.isRecording
+            !hasKey && !isLive && !isConnecting
               ? `<button type="button" class="btn btn-success" id="webSpeechFallbackBtn" ${state.isEvaluating ? "disabled" : ""}>
                    🎤 免金鑰語音辨識試用
                  </button>`
@@ -702,35 +715,39 @@
           }
         </div>
 
-        <div class="mic-meter-wrap ${state.isRecording ? "visible" : ""}" id="micMeterWrap">
+        <div class="mic-meter-wrap ${isLive ? "visible" : ""}" id="micMeterWrap">
+          <div class="live-status-pill ${state.liveStatus === "speaking" ? "ai-speaking" : ""}" id="liveStatusPill">
+            ${
+              state.liveStatus === "speaking"
+                ? "🔊 AI 老師正在即時語音講評中..."
+                : "🟢 即時聆聽中 — 請直接大聲唸出上方句子（唸完停頓 1 秒即自動評分）"
+            }
+          </div>
           <div class="mic-meter-bar">
             <div class="mic-meter-fill" id="micMeterFill"></div>
           </div>
-          <div style="font-size:0.82rem; color:#4c1d95;">正在錄音中... 請清楚大聲唸出上方英文句子</div>
+          <div class="live-transcript-box" id="liveTranscriptBox">
+            ${state.liveUserTranscript ? `<div>🗣️ 你說：<span>${escapeHtml(state.liveUserTranscript)}</span></div>` : ""}
+            ${state.liveAiTranscript ? `<div>🤖 AI 老師：<span>${escapeHtml(state.liveAiTranscript)}</span></div>` : ""}
+          </div>
         </div>
-
-        ${
-          existing?.audioUrl
-            ? `<div style="margin-top:14px;">
-                 <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:4px;">你的錄音回放：</div>
-                 <audio controls src="${existing.audioUrl}" style="height:36px; max-width:100%;"></audio>
-               </div>`
-            : ""
-        }
       </div>
     `;
 
     document.getElementById("bannerSettingsBtn").addEventListener("click", openSettingsDialog);
     document.getElementById("demoSpeakBtn").addEventListener("click", () => speakEnglish(q.sentence, 0.88));
 
-    const startBtn = document.getElementById("startRecordBtn");
-    if (startBtn) {
-      startBtn.addEventListener("click", () => startGoogleAiRecording(q));
+    const startLiveBtn = document.getElementById("startLiveBtn");
+    if (startLiveBtn) {
+      startLiveBtn.addEventListener("click", () => startGeminiLiveSession(q));
     }
 
-    const stopBtn = document.getElementById("stopRecordBtn");
-    if (stopBtn) {
-      stopBtn.addEventListener("click", () => stopRecordingAndEvaluate(q));
+    const stopLiveBtn = document.getElementById("stopLiveBtn");
+    if (stopLiveBtn) {
+      stopLiveBtn.addEventListener("click", () => {
+        stopRecordingCleanup();
+        renderStage();
+      });
     }
 
     const fallbackBtn = document.getElementById("webSpeechFallbackBtn");
@@ -985,6 +1002,69 @@
       redraw();
     });
 
+    /**
+     * 自動裁切手寫筆跡範圍並縮放為輕量高對比 JPEG（檔案縮小約 90%，大幅加快 AI 辨識速度！）
+     */
+    function exportCroppedHandwriting() {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      strokes.forEach((stroke) => {
+        stroke.forEach((pt) => {
+          if (pt.x < minX) minX = pt.x;
+          if (pt.y < minY) minY = pt.y;
+          if (pt.x > maxX) maxX = pt.x;
+          if (pt.y > maxY) maxY = pt.y;
+        });
+      });
+
+      const pad = 20;
+      const rect = canvas.getBoundingClientRect();
+      const sx = Math.max(0, minX - pad);
+      const sy = Math.max(0, minY - pad);
+      const sw = Math.max(40, Math.min(rect.width - sx, maxX - minX + pad * 2));
+      const sh = Math.max(40, Math.min(rect.height - sy, maxY - minY + pad * 2));
+
+      // 縮放至最大寬度 640px、最大高度 260px，兼顧清晰度與極速上傳/辨識
+      const scale = Math.min(1.5, 640 / sw, 260 / sh);
+      const outW = Math.max(80, Math.round(sw * scale));
+      const outH = Math.max(60, Math.round(sh * scale));
+
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = outW;
+      exportCanvas.height = outH;
+      const exportCtx = exportCanvas.getContext("2d");
+      exportCtx.fillStyle = "#ffffff";
+      exportCtx.fillRect(0, 0, outW, outH);
+
+      exportCtx.save();
+      exportCtx.lineCap = "round";
+      exportCtx.lineJoin = "round";
+      exportCtx.strokeStyle = "#111111";
+
+      strokes.forEach((stroke) => {
+        if (!stroke.length) return;
+        exportCtx.beginPath();
+        exportCtx.lineWidth = Math.max(2.6, (stroke[0].width || 4) * scale);
+        exportCtx.moveTo((stroke[0].x - sx) * scale, (stroke[0].y - sy) * scale);
+        for (let i = 1; i < stroke.length; i++) {
+          exportCtx.lineTo((stroke[i].x - sx) * scale, (stroke[i].y - sy) * scale);
+        }
+        if (stroke.length === 1) {
+          exportCtx.lineTo((stroke[0].x - sx + 0.1) * scale, (stroke[0].y - sy) * scale);
+        }
+        exportCtx.stroke();
+      });
+      exportCtx.restore();
+
+      const dataUrl = exportCanvas.toDataURL("image/jpeg", 0.82);
+      return {
+        dataUrl,
+        base64: dataUrl.replace(/^data:image\/jpeg;base64,/, "")
+      };
+    }
+
     checkBtn.addEventListener("click", async () => {
       if (state.isCheckingHandwriting) return;
       if (strokes.length === 0) {
@@ -998,24 +1078,16 @@
         return;
       }
 
-      // 匯出純白底高對比手寫圖片給 Google AI 辨識
-      const exportCanvas = document.createElement("canvas");
-      exportCanvas.width = canvas.width;
-      exportCanvas.height = canvas.height;
-      const exportCtx = exportCanvas.getContext("2d");
-      exportCtx.fillStyle = "#ffffff";
-      exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-      drawStrokesOn(exportCtx, dpr);
-
-      const dataUrl = exportCanvas.toDataURL("image/png");
-      const pngBase64 = dataUrl.replace(/^data:image\/png;base64,/, "");
+      const t0 = performance.now();
+      const { dataUrl, base64 } = exportCroppedHandwriting();
 
       state.isCheckingHandwriting = true;
       checkBtn.disabled = true;
-      checkBtn.textContent = "⏳ AI 辨識手寫中...";
+      checkBtn.textContent = "⚡ 極速辨識手寫中...";
 
       try {
-        const recognized = await recognizeHandwritingWithGemini(pngBase64);
+        const recognized = await recognizeHandwritingWithGemini(base64, "image/jpeg");
+        const elapsedSec = ((performance.now() - t0) / 1000).toFixed(1);
         const text = (recognized.recognized_text || "").trim();
         if (!text) {
           alert("AI 無法辨識出手寫英文字母，請寫大一點再試一次！");
@@ -1026,7 +1098,7 @@
         }
         const evalRes = evaluator(text);
         evalRes.handwritingImage = dataUrl;
-        evalRes.userAnswerDisplay = `${text}（手寫辨識）`;
+        evalRes.userAnswerDisplay = `${text}（⚡ ${elapsedSec}s 手寫辨識）`;
         state.results[q.id] = evalRes;
         state.isCheckingHandwriting = false;
         renderAll();
@@ -1045,8 +1117,8 @@
   /**
    * 呼叫 Google Gemini Interactions API（遇 503/429 尖峰負載時自動切換備援模型重試）
    */
-  async function callGeminiInteraction({ input, responseSchema }) {
-    const preferred = state.model || "gemini-4-hydrogen";
+  async function callGeminiInteraction({ input, responseSchema, preferFastModel = false }) {
+    const preferred = preferFastModel ? "gemini-3.5-flash-lite" : (state.model || "gemini-3.5-flash-lite");
     const candidates = Array.from(
       new Set([preferred, "gemini-3.5-flash-lite", "gemini-4-argon", "gemini-4-hydrogen", "gemini-4-neon"])
     );
@@ -1095,33 +1167,28 @@
   }
 
   /**
-   * 呼叫 Google Gemini Interactions API (/v1beta/interactions) 辨識學生手寫英文
+   * 極速呼叫 Google Gemini (預設 gemini-3.5-flash-lite) 辨識學生手寫英文
    */
-  async function recognizeHandwritingWithGemini(pngBase64) {
-    const prompt = [
-      "你是英文手寫辨識系統。請仔細辨識這張圖片中學生手寫的英文單字或短句。",
-      "【極重要規則】：",
-      "1. 請嚴格按照圖片中學生實際寫出的每一個英文字母逐字轉寫，千萬不要幫學生自動修正拼字錯誤！",
-      "2. 學生可能分兩行書寫（第一行接續第二行），請由上而下、由左而右合併為完整英文（不同單字間加一個空格）。",
-      "3. 例如學生手寫成 freind 就必須回傳 freind，寫成 tomorow 就必須回傳 tomorow。",
-      "4. 只輸出英文文字（保留原本的空格與標點），不要加上任何多餘解釋。"
-    ].join("\n");
+  async function recognizeHandwritingWithGemini(imgBase64, mimeType = "image/jpeg") {
+    const prompt =
+      "Transcribe the handwritten English letters verbatim. Do NOT fix spelling mistakes (e.g. freind -> freind). If written on two lines, join top-to-bottom with a single space. Output JSON only.";
 
     const responseSchema = {
       type: "object",
       properties: {
         recognized_text: {
           type: "string",
-          description: "圖片中學生實際手寫的英文單字或句子（嚴格逐字，不可自動修正拼字）"
+          description: "Exact handwritten English text without auto-correcting spelling."
         }
       },
       required: ["recognized_text"]
     };
 
     return callGeminiInteraction({
+      preferFastModel: true,
       input: [
         { type: "text", text: prompt },
-        { type: "image", data: pngBase64, mime_type: "image/png" }
+        { type: "image", data: imgBase64, mime_type: mimeType }
       ],
       responseSchema
     });
@@ -1206,202 +1273,438 @@
   }
 
   // =========================================================================
-  // Section 5: Microphone Recording -> WAV -> Google Gemini Interactions API
+  // Section 5: Google Gemini Live API (gemini-3.8-live) 即時雙向語音串流評分
   // =========================================================================
 
-  async function startGoogleAiRecording(q) {
+  function buildLiveSystemPrompt(q) {
+    return [
+      "你是一位親切溫柔的台灣國中（國一～國二）英文發音老師，正在進行即時語音口說評分。",
+      `目前題目的目標英文句子：「${q.sentence}」`,
+      `中文意思：${q.chinese}`,
+      `發音重點提示：${q.focusTip}`,
+      "規則：",
+      "1. 仔細聆聽學生即時唸出的英文句子。當學生唸完並稍微停頓時，立刻進行評分與簡短語音講評。",
+      "2. 每次評分時，務必同時呼叫工具函式 record_pronunciation_result，填入 is_correct（70分以上為 true）、score（0-100）、heard_text（實際聽到的英文）、feedback_zh（繁體中文評語）、pronunciation_tips（具體發音建議）。",
+      "3. 同時用溫暖簡短的繁體中文語音告訴學生發音對不對、給幾分，若有唸錯的單字請示範正確發音並鼓勵他再試一次或前往下一題。",
+      "4. 若系統後續傳來「已切換新題目」的訊息，請靜待學生開口朗讀新句子再評分，不需要先說話。"
+    ].join("\n");
+  }
+
+  function sendLiveQuestionContext(q) {
+    if (!state.liveWs || state.liveWs.readyState !== WebSocket.OPEN) return;
+    state.liveLastSentQuestionId = q.id;
+    state.liveUserTranscript = "";
+    state.liveAiTranscript = "";
+    state.liveWs.send(
+      JSON.stringify({
+        clientContent: {
+          turns: [
+            {
+              role: "user",
+              parts: [
+                {
+                  text: `【已切換新題目】現在的目標英文句子是：「${q.sentence}」（中文：${q.chinese}；發音重點：${q.focusTip}）。請等待學生開口唸完後再呼叫 record_pronunciation_result 並給予語音講評。`
+                }
+              ]
+            }
+          ],
+          turnComplete: false
+        }
+      })
+    );
+  }
+
+  async function startGeminiLiveSession(q) {
     if (!state.apiKey) {
       openSettingsDialog();
       return;
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      alert("無法存取麥克風！請確認您是透過 http://localhost 網址開啟，並使用 Chrome 或 Edge 瀏覽器。");
+      alert("無法存取麥克風！請確認您是透過 HTTPS 網址開啟，並使用 Safari / Chrome / Edge 瀏覽器。");
       return;
     }
 
+    stopRecordingCleanup();
+    state.liveStatus = "connecting";
+    state.liveUserTranscript = "";
+    state.liveAiTranscript = "";
+    state.liveLastSentQuestionId = q.id;
+    renderStage();
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      state.mediaStream = stream;
-      state.audioChunks = [];
-
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : MediaRecorder.isTypeSupported("audio/webm")
-          ? "audio/webm"
-          : "";
-
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      state.mediaRecorder = recorder;
-
-      recorder.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) state.audioChunks.push(ev.data);
-      };
-
-      recorder.start();
-      state.isRecording = true;
-      state.recordStartTime = Date.now();
-      renderStage();
-
-      // Volume meter
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      state.audioContext = new AudioCtx();
-      const source = state.audioContext.createMediaStreamSource(stream);
-      state.analyser = state.audioContext.createAnalyser();
-      state.analyser.fftSize = 256;
-      source.connect(state.analyser);
-
-      const dataArr = new Uint8Array(state.analyser.frequencyBinCount);
-      const updateMeter = () => {
-        if (!state.isRecording || !state.analyser) return;
-        state.analyser.getByteFrequencyData(dataArr);
-        const avg = dataArr.reduce((a, b) => a + b, 0) / dataArr.length;
-        const pct = Math.min(100, Math.round((avg / 90) * 100));
-        const fill = document.getElementById("micMeterFill");
-        if (fill) fill.style.width = `${pct}%`;
-        state.meterRafId = requestAnimationFrame(updateMeter);
-      };
-      updateMeter();
-
-      state.recordTimerId = setInterval(() => {
-        const secEl = document.getElementById("recSeconds");
-        const elapsed = Math.floor((Date.now() - state.recordStartTime) / 1000);
-        if (secEl) secEl.textContent = String(elapsed);
-        if (elapsed >= 15) {
-          stopRecordingAndEvaluate(q);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
         }
-      }, 300);
+      });
+      state.liveMediaStream = stream;
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      state.livePlaybackCtx = new AudioCtx();
+      if (state.livePlaybackCtx.state === "suspended") {
+        await state.livePlaybackCtx.resume();
+      }
+      state.liveNextPlayTime = state.livePlaybackCtx.currentTime;
+
+      const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(state.apiKey)}`;
+      const ws = new WebSocket(wsUrl);
+      state.liveWs = ws;
+
+      ws.onopen = () => {
+        const setupMsg = {
+          setup: {
+            model: "models/gemini-3.8-live",
+            generationConfig: {
+              responseModalities: ["AUDIO"]
+            },
+            systemInstruction: {
+              parts: [{ text: buildLiveSystemPrompt(q) }]
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            tools: [
+              {
+                functionDeclarations: [
+                  {
+                    name: "record_pronunciation_result",
+                    description: "記錄學生即時朗讀英文句子的發音評分與糾正結果，讓網頁即時顯示分數與訂正卡片。",
+                    behavior: "NON_BLOCKING",
+                    parameters: {
+                      type: "OBJECT",
+                      properties: {
+                        is_correct: {
+                          type: "BOOLEAN",
+                          description: "發音是否通過國中標準（70分以上為 true）"
+                        },
+                        score: {
+                          type: "INTEGER",
+                          description: "發音綜合分數，0 到 100"
+                        },
+                        heard_text: {
+                          type: "STRING",
+                          description: "從學生語音中實際聽到的英文句子"
+                        },
+                        feedback_zh: {
+                          type: "STRING",
+                          description: "給國中生的繁體中文評語"
+                        },
+                        pronunciation_tips: {
+                          type: "STRING",
+                          description: "具體的單字發音或語調修正建議（繁體中文）"
+                        }
+                      },
+                      required: ["is_correct", "score", "heard_text", "feedback_zh", "pronunciation_tips"]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        };
+        ws.send(JSON.stringify(setupMsg));
+      };
+
+      ws.onmessage = async (event) => {
+        try {
+          const textData = typeof event.data === "string" ? event.data : await event.data.text();
+          const msg = JSON.parse(textData);
+          handleGeminiLiveMessage(msg);
+        } catch (err) {
+          console.error("Failed to parse Gemini Live message:", err);
+        }
+      };
+
+      ws.onerror = (err) => {
+        console.error("Gemini Live WebSocket error:", err);
+      };
+
+      ws.onclose = (ev) => {
+        const wasConnecting = state.liveStatus === "connecting";
+        const reason = ev.reason || "";
+        stopRecordingCleanup();
+        renderStage();
+        if (wasConnecting && ev.code !== 1000) {
+          alert(`無法連線至 Google Gemini Live（code ${ev.code}${reason ? `: ${reason}` : ""}）。\n請確認右上角 Google AI API Key 是否有效且網路連線正常。`);
+        }
+      };
     } catch (err) {
       console.error(err);
       alert("麥克風權限被拒絕或找不到麥克風設備，請檢查瀏覽器權限設定。");
       stopRecordingCleanup();
-    }
-  }
-
-  function stopRecordingCleanup() {
-    state.isRecording = false;
-    if (state.meterRafId) cancelAnimationFrame(state.meterRafId);
-    if (state.recordTimerId) clearInterval(state.recordTimerId);
-    if (state.mediaStream) {
-      state.mediaStream.getTracks().forEach((t) => t.stop());
-      state.mediaStream = null;
-    }
-    if (state.audioContext && state.audioContext.state !== "closed") {
-      state.audioContext.close().catch(() => {});
-      state.audioContext = null;
-    }
-    state.analyser = null;
-    state.meterRafId = null;
-    state.recordTimerId = null;
-  }
-
-  async function stopRecordingAndEvaluate(q) {
-    if (!state.mediaRecorder || !state.isRecording) return;
-
-    const recorder = state.mediaRecorder;
-    const stoppedPromise = new Promise((resolve) => {
-      recorder.onstop = resolve;
-    });
-
-    recorder.stop();
-    await stoppedPromise;
-    stopRecordingCleanup();
-
-    const rawBlob = new Blob(state.audioChunks, { type: recorder.mimeType || "audio/webm" });
-    if (rawBlob.size < 400) {
-      alert("錄音時間太短或沒有錄到聲音，請再試一次。");
       renderStage();
+    }
+  }
+
+  function startLiveMicStreaming() {
+    if (!state.liveMediaStream || !state.liveWs) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const inputCtx = new AudioCtx();
+    state.liveInputCtx = inputCtx;
+
+    const source = inputCtx.createMediaStreamSource(state.liveMediaStream);
+    const analyser = inputCtx.createAnalyser();
+    analyser.fftSize = 256;
+    state.liveAnalyser = analyser;
+    source.connect(analyser);
+
+    // 即時音量條動畫
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
+    const updateMeter = () => {
+      if (state.liveStatus === "idle" || !state.liveAnalyser) return;
+      state.liveAnalyser.getByteFrequencyData(freqData);
+      const avg = freqData.reduce((a, b) => a + b, 0) / freqData.length;
+      const pct = Math.min(100, Math.round((avg / 85) * 100));
+      const fill = document.getElementById("micMeterFill");
+      if (fill) fill.style.width = `${pct}%`;
+      state.liveMeterRafId = requestAnimationFrame(updateMeter);
+    };
+    updateMeter();
+
+    // 串流 16kHz 16-bit mono PCM 音訊給 Gemini 3.8 Live
+    const processor = inputCtx.createScriptProcessor(4096, 1, 1);
+    state.liveProcessor = processor;
+    const inputRate = inputCtx.sampleRate;
+
+    processor.onaudioprocess = (e) => {
+      if (!state.liveWs || state.liveWs.readyState !== WebSocket.OPEN) return;
+      if (state.liveStatus !== "listening" && state.liveStatus !== "speaking") return;
+
+      const inputSamples = e.inputBuffer.getChannelData(0);
+      const pcm16 = downsampleToInt16Pcm(inputSamples, inputRate, 16000);
+      const base64Pcm = arrayBufferToBase64(pcm16.buffer);
+
+      state.liveWs.send(
+        JSON.stringify({
+          realtimeInput: {
+            audio: {
+              mimeType: "audio/pcm;rate=16000",
+              data: base64Pcm
+            }
+          }
+        })
+      );
+    };
+
+    source.connect(processor);
+    processor.connect(inputCtx.destination);
+  }
+
+  function handleGeminiLiveMessage(msg) {
+    // 1. Setup 完成 -> 開始即時串流麥克風
+    if (msg.setupComplete) {
+      state.liveStatus = "listening";
+      renderStage();
+      startLiveMicStreaming();
       return;
     }
 
-    const audioUrl = URL.createObjectURL(rawBlob);
-    state.isEvaluating = true;
-    renderStage();
+    // 2. 處理 Gemini Live 非同步評分函式呼叫 (record_pronunciation_result)
+    if (msg.toolCall?.functionCalls) {
+      const responses = [];
+      for (const call of msg.toolCall.functionCalls) {
+        if (call.name === "record_pronunciation_result" && call.args) {
+          const args = call.args;
+          const q = getCurrentQuestion();
+          if (q && state.sectionId === "speaking") {
+            const scoreNum = Number.isFinite(Number(args.score)) ? Number(args.score) : args.is_correct ? 85 : 55;
+            state.results[q.id] = {
+              isCorrect: Boolean(args.is_correct),
+              userAnswer: args.heard_text || state.liveUserTranscript || "（即時語音）",
+              heardText: args.heard_text || state.liveUserTranscript || "",
+              correctAnswer: q.sentence,
+              aiScore: Math.max(0, Math.min(100, Math.round(scoreNum))),
+              explanation: `${escapeHtml(args.feedback_zh || "已完成即時語音評分！")}<br><br><strong>課本重點補充：</strong>${escapeHtml(q.explanation)}`,
+              tips: args.pronunciation_tips || "",
+              speakText: q.sentence
+            };
+            updateOverallProgress();
+            renderTabs();
+            renderQuestionDots();
+            renderFeedback(q, state.results[q.id]);
+          }
+          responses.push({
+            id: call.id,
+            name: call.name,
+            response: { result: "recorded" }
+          });
+        }
+      }
+      if (responses.length && state.liveWs && state.liveWs.readyState === WebSocket.OPEN) {
+        state.liveWs.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+      }
+    }
 
-    try {
-      const wavBase64 = await convertBlobToWavBase64(rawBlob);
-      const aiResult = await evaluateWithGoogleGemini(q, wavBase64);
+    // 3. 處理伺服器回傳內容（即時語音播放 + 逐字稿 + 打斷訊號）
+    const sc = msg.serverContent;
+    if (!sc) return;
 
-      state.results[q.id] = {
-        isCorrect: Boolean(aiResult.is_correct),
-        userAnswer: aiResult.heard_text || "（語音錄音）",
-        heardText: aiResult.heard_text || "",
-        correctAnswer: q.sentence,
-        aiScore: typeof aiResult.score === "number" ? aiResult.score : aiResult.is_correct ? 85 : 50,
-        explanation: `${escapeHtml(aiResult.feedback_zh)}<br><br><strong>課本重點補充：</strong>${escapeHtml(q.explanation)}`,
-        tips: aiResult.pronunciation_tips || "",
-        speakText: q.sentence,
-        audioUrl
-      };
-    } catch (err) {
-      console.error("Google AI evaluation failed:", err);
-      state.results[q.id] = {
-        isCorrect: false,
-        userAnswer: "（Google AI 連線失敗）",
-        correctAnswer: q.sentence,
-        explanation: `無法連線至 Google AI API：<code>${escapeHtml(err.message)}</code>。<br>請檢查右上角「Google AI 設定」中的 API Key 是否正確，或確認網路連線正常。`,
-        speakText: q.sentence,
-        audioUrl
-      };
-    } finally {
-      state.isEvaluating = false;
-      renderAll();
+    if (sc.interrupted) {
+      clearLiveAudioQueue();
+      state.liveStatus = "listening";
+      updateLiveStatusUI();
+    }
+
+    if (sc.inputTranscription?.text) {
+      state.liveUserTranscript = (state.liveUserTranscript + " " + sc.inputTranscription.text).trim();
+      updateLiveTranscriptUI();
+    }
+
+    if (sc.outputTranscription?.text) {
+      state.liveAiTranscript = (state.liveAiTranscript + sc.outputTranscription.text).trim();
+      updateLiveTranscriptUI();
+    }
+
+    if (sc.modelTurn?.parts) {
+      for (const part of sc.modelTurn.parts) {
+        if (part.inlineData?.data) {
+          state.liveStatus = "speaking";
+          updateLiveStatusUI();
+          playLivePcm24kChunk(part.inlineData.data);
+        }
+      }
+    }
+
+    if (sc.turnComplete) {
+      state.liveStatus = "listening";
+      updateLiveStatusUI();
+      // 下一輪重新收集逐字稿
+      setTimeout(() => {
+        if (state.liveStatus === "listening") {
+          state.liveUserTranscript = "";
+          state.liveAiTranscript = "";
+        }
+      }, 2500);
     }
   }
 
-  /**
-   * 將瀏覽器錄製的音訊 Blob 轉成標準 16kHz 單聲道 WAV Base64，確保 Gemini API 完美辨識
-   */
-  async function convertBlobToWavBase64(blob) {
-    const arrayBuffer = await blob.arrayBuffer();
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const decodeCtx = new AudioCtx();
-    const decoded = await decodeCtx.decodeAudioData(arrayBuffer);
-    await decodeCtx.close();
-
-    // Resample to 16kHz mono via OfflineAudioContext
-    const targetRate = 16000;
-    const frameCount = Math.max(1, Math.ceil(decoded.duration * targetRate));
-    const offlineCtx = new OfflineAudioContext(1, frameCount, targetRate);
-    const src = offlineCtx.createBufferSource();
-    src.buffer = decoded;
-    src.connect(offlineCtx.destination);
-    src.start(0);
-    const rendered = await offlineCtx.startRendering();
-
-    const samples = rendered.getChannelData(0);
-    const wavBuffer = encodeMonoPcmWav(samples, targetRate);
-    return arrayBufferToBase64(wavBuffer);
+  function updateLiveStatusUI() {
+    const pill = document.getElementById("liveStatusPill");
+    if (!pill) return;
+    if (state.liveStatus === "speaking") {
+      pill.classList.add("ai-speaking");
+      pill.textContent = "🔊 AI 老師正在即時語音講評中...";
+    } else {
+      pill.classList.remove("ai-speaking");
+      pill.textContent = "🟢 即時聆聽中 — 請直接大聲唸出上方句子（唸完停頓 1 秒即自動評分）";
+    }
   }
 
-  function encodeMonoPcmWav(samples, sampleRate) {
-    const buffer = new ArrayBuffer(44 + samples.length * 2);
-    const view = new DataView(buffer);
+  function updateLiveTranscriptUI() {
+    const box = document.getElementById("liveTranscriptBox");
+    if (!box) return;
+    const parts = [];
+    if (state.liveUserTranscript) {
+      parts.push(`<div>🗣️ 你說：<span>${escapeHtml(state.liveUserTranscript)}</span></div>`);
+    }
+    if (state.liveAiTranscript) {
+      parts.push(`<div>🤖 AI 老師：<span>${escapeHtml(state.liveAiTranscript)}</span></div>`);
+    }
+    box.innerHTML = parts.join("");
+  }
 
-    const writeStr = (offset, str) => {
-      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  function playLivePcm24kChunk(base64Data) {
+    if (!state.livePlaybackCtx) return;
+    const binary = atob(base64Data);
+    const byteLen = binary.length;
+    const bytes = new Uint8Array(byteLen);
+    for (let i = 0; i < byteLen; i++) bytes[i] = binary.charCodeAt(i);
+
+    const view = new DataView(bytes.buffer);
+    const sampleCount = Math.floor(byteLen / 2);
+    const float32 = new Float32Array(sampleCount);
+    for (let i = 0; i < sampleCount; i++) {
+      float32[i] = view.getInt16(i * 2, true) / 32768;
+    }
+
+    const ctx = state.livePlaybackCtx;
+    const audioBuf = ctx.createBuffer(1, sampleCount, 24000);
+    audioBuf.copyToChannel(float32, 0);
+
+    const src = ctx.createBufferSource();
+    src.buffer = audioBuf;
+    src.connect(ctx.destination);
+
+    const now = ctx.currentTime;
+    const startAt = Math.max(now + 0.02, state.liveNextPlayTime);
+    src.start(startAt);
+    state.liveNextPlayTime = startAt + audioBuf.duration;
+
+    state.liveActiveSources.push(src);
+    src.onended = () => {
+      state.liveActiveSources = state.liveActiveSources.filter((s) => s !== src);
     };
+  }
 
-    writeStr(0, "RIFF");
-    view.setUint32(4, 36 + samples.length * 2, true);
-    writeStr(8, "WAVE");
-    writeStr(12, "fmt ");
-    view.setUint32(16, 16, true); // PCM chunk size
-    view.setUint16(20, 1, true); // PCM format
-    view.setUint16(22, 1, true); // Mono
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeStr(36, "data");
-    view.setUint32(40, samples.length * 2, true);
-
-    let offset = 44;
-    for (let i = 0; i < samples.length; i++, offset += 2) {
-      const s = Math.max(-1, Math.min(1, samples[i]));
-      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  function clearLiveAudioQueue() {
+    state.liveActiveSources.forEach((src) => {
+      try {
+        src.stop();
+      } catch (_) {}
+    });
+    state.liveActiveSources = [];
+    if (state.livePlaybackCtx) {
+      state.liveNextPlayTime = state.livePlaybackCtx.currentTime;
     }
-    return buffer;
+  }
+
+  function downsampleToInt16Pcm(float32Array, inputRate, targetRate) {
+    if (inputRate === targetRate) {
+      const out = new Int16Array(float32Array.length);
+      for (let i = 0; i < float32Array.length; i++) {
+        const s = Math.max(-1, Math.min(1, float32Array[i]));
+        out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      return out;
+    }
+    const ratio = inputRate / targetRate;
+    const outLen = Math.max(1, Math.floor(float32Array.length / ratio));
+    const out = new Int16Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const idx = Math.min(float32Array.length - 1, Math.floor(i * ratio));
+      const s = Math.max(-1, Math.min(1, float32Array[idx]));
+      out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    return out;
+  }
+
+  function stopRecordingCleanup() {
+    state.liveStatus = "idle";
+    state.liveLastSentQuestionId = null;
+    if (state.liveMeterRafId) cancelAnimationFrame(state.liveMeterRafId);
+    state.liveMeterRafId = null;
+
+    clearLiveAudioQueue();
+
+    if (state.liveProcessor) {
+      try {
+        state.liveProcessor.disconnect();
+      } catch (_) {}
+      state.liveProcessor = null;
+    }
+    if (state.liveInputCtx && state.liveInputCtx.state !== "closed") {
+      state.liveInputCtx.close().catch(() => {});
+      state.liveInputCtx = null;
+    }
+    if (state.livePlaybackCtx && state.livePlaybackCtx.state !== "closed") {
+      state.livePlaybackCtx.close().catch(() => {});
+      state.livePlaybackCtx = null;
+    }
+    if (state.liveMediaStream) {
+      state.liveMediaStream.getTracks().forEach((t) => t.stop());
+      state.liveMediaStream = null;
+    }
+    if (state.liveWs) {
+      try {
+        if (state.liveWs.readyState === WebSocket.OPEN || state.liveWs.readyState === WebSocket.CONNECTING) {
+          state.liveWs.close(1000, "User closed");
+        }
+      } catch (_) {}
+      state.liveWs = null;
+    }
+    state.liveAnalyser = null;
   }
 
   function arrayBufferToBase64(buffer) {
@@ -1412,57 +1715,6 @@
       binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
     }
     return btoa(binary);
-  }
-
-  /**
-   * 呼叫 Google Gemini Interactions API (/v1/interactions) 評分發音
-   */
-  async function evaluateWithGoogleGemini(q, wavBase64) {
-    const prompt = [
-      `你是一位親切專業的台灣英文老師，正在評分學生的英文短句朗讀發音（本題難度為「${q.level || "國一"}」程度）。`,
-      `題目目標句子：「${q.sentence}」`,
-      `發音重點提示：${q.focusTip}`,
-      "請仔細聆聽附帶的學生錄音，判斷學生是否有正確唸出目標句子，並評估發音清晰度、母音/子音準確度與語調。",
-      `評分標準（適合台灣${q.level || "國一"}學生程度，以鼓勵為主）：`,
-      "- 若學生完整唸出句子且大多數單字發音清晰可辨識（score >= 70），is_correct 設為 true。",
-      "- 若漏字、唸錯單字、發音嚴重不清楚、或錄音無聲（score < 70），is_correct 設為 false，並溫柔具體地指出哪幾個字需要加強。",
-      "請一律使用繁體中文撰寫 feedback_zh 與 pronunciation_tips。"
-    ].join("\n");
-
-    const responseSchema = {
-      type: "object",
-      properties: {
-        is_correct: {
-          type: "boolean",
-          description: "發音是否通過國中標準（70分以上為 true）"
-        },
-        score: {
-          type: "integer",
-          description: "發音綜合分數，範圍 0 到 100"
-        },
-        heard_text: {
-          type: "string",
-          description: "你從錄音中實際聽到的英文句子（若無聲請填 '(無聲)'）"
-        },
-        feedback_zh: {
-          type: "string",
-          description: "給國中生的繁體中文評語，明確說明對錯與原因"
-        },
-        pronunciation_tips: {
-          type: "string",
-          description: "具體的單字發音或語調修正建議（繁體中文）"
-        }
-      },
-      required: ["is_correct", "score", "heard_text", "feedback_zh", "pronunciation_tips"]
-    };
-
-    return callGeminiInteraction({
-      input: [
-        { type: "text", text: prompt },
-        { type: "audio", data: wavBase64, mime_type: "audio/wav" }
-      ],
-      responseSchema
-    });
   }
 
   function extractInteractionText(data) {
@@ -1635,13 +1887,13 @@
   // =========================================================================
 
   dom.prevBtn.addEventListener("click", () => {
-    stopRecordingCleanup();
     const curIdx = state.indices[state.sectionId];
     if (curIdx > 0) {
       state.indices[state.sectionId] = curIdx - 1;
     } else {
       const secIdx = DATA.sections.findIndex((s) => s.id === state.sectionId);
       if (secIdx > 0) {
+        stopRecordingCleanup();
         const prevSec = DATA.sections[secIdx - 1];
         state.sectionId = prevSec.id;
         state.indices[prevSec.id] = (state.activeQuestions[prevSec.id] || []).length - 1;
@@ -1651,13 +1903,13 @@
   });
 
   dom.nextBtn.addEventListener("click", () => {
-    stopRecordingCleanup();
     const qs = getCurrentQuestions();
     const curIdx = state.indices[state.sectionId];
     if (curIdx < qs.length - 1) {
       state.indices[state.sectionId] = curIdx + 1;
       renderAll();
     } else {
+      stopRecordingCleanup();
       const secIdx = DATA.sections.findIndex((s) => s.id === state.sectionId);
       if (secIdx < DATA.sections.length - 1) {
         const nextSec = DATA.sections[secIdx + 1];

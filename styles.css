@@ -999,13 +999,51 @@ input:focus-visible,
 }
 
 .mic-meter-wrap {
-  max-width: 320px;
+  max-width: 480px;
   margin: 10px auto 0;
   display: none;
 }
 
 .mic-meter-wrap.visible {
   display: block;
+}
+
+.live-status-pill {
+  display: inline-block;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #087f5b;
+  background: #e6fcf5;
+  border: 1.5px solid #96f2d7;
+  padding: 5px 14px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.live-status-pill.ai-speaking {
+  color: #862e9c;
+  background: #f3d9fa;
+  border-color: #d6b4fc;
+}
+
+.live-transcript-box {
+  margin-top: 8px;
+  font-size: 0.86rem;
+  color: #4f2238;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  padding: 8px 12px;
+  border: 1px solid #f2cde0;
+}
+
+.live-transcript-box:empty {
+  display: none;
+}
+
+.live-transcript-box span {
+  font-family: var(--font-en);
+  font-weight: 700;
 }
 
 .mic-meter-bar {
