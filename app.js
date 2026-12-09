@@ -2111,4 +2111,13 @@
 
   initAllActiveQuestions(false);
   renderAll();
+
+  // 註冊 PWA Service Worker（支援 iPhone / iPad Safari「加入主畫面」原生 App 體驗與離線快取）
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch((err) => {
+        console.warn("Service Worker registration failed:", err);
+      });
+    });
+  }
 })();

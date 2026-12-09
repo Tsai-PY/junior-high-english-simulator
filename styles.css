@@ -47,17 +47,24 @@ body {
   background-attachment: fixed;
   color: var(--text-main);
   min-height: 100vh;
+  min-height: 100dvh;
   line-height: 1.65;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Header */
+/* Header（含 iPhone/iPad 瀏海與安全區域適配） */
 .app-header {
-  background: rgba(255, 250, 245, 0.88);
-  backdrop-filter: blur(12px);
+  background: rgba(255, 250, 245, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 2px solid #fad7e5;
   position: sticky;
   top: 0;
   z-index: 30;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 .header-inner {
@@ -240,11 +247,11 @@ input:focus-visible,
   box-shadow: 0 0 0 3px rgba(18, 184, 134, 0.22);
 }
 
-/* Layout */
+/* Layout（含 iPhone/iPad 底部手勢條安全區域適配） */
 .container {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 12px 20px 28px;
+  padding: 12px max(16px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
 /* Overall Progress Bar */
@@ -1306,13 +1313,16 @@ dialog.modal::backdrop {
   padding: 14px 16px;
 }
 
-/* Responsive */
+/* Responsive（含 iPhone 直式與 iPad 最佳化） */
 @media (max-width: 820px) {
   .header-inner {
     flex-wrap: wrap;
+    padding: 8px 14px;
+    gap: 8px;
   }
   .header-actions {
     flex-wrap: wrap;
+    gap: 6px;
   }
   .section-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1321,12 +1331,41 @@ dialog.modal::backdrop {
     grid-template-columns: 1fr;
   }
   .quiz-stage {
-    padding: 20px 16px;
+    padding: 14px 12px;
   }
   .vocab-chinese {
-    font-size: 1.65rem;
+    font-size: 1.35rem;
   }
   .speaking-sentence {
-    font-size: 1.25rem;
+    font-size: 1.18rem;
+  }
+  .text-input,
+  .form-group input,
+  .form-group select {
+    font-size: 16px; /* 防止 iPhone Safari 聚焦輸入框時自動放大畫面 */
+  }
+}
+
+@media (max-width: 520px) {
+  .brand h1 {
+    font-size: 1rem;
+  }
+  .brand-level {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+  }
+  .score-pill {
+    font-size: 0.78rem;
+    padding: 5px 10px;
+  }
+  .btn-sm {
+    padding: 5px 10px;
+    font-size: 0.78rem;
+  }
+  .handwriting-canvas-box {
+    height: 220px;
+  }
+  .handwriting-canvas-box.tall {
+    height: 245px;
   }
 }

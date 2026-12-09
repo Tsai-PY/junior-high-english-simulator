@@ -1,0 +1,32 @@
+{
+  "name": "國中英文互動教學模擬系統",
+  "short_name": "國中英文模擬",
+  "description": "台灣 108 課綱國一～國二互動英語教學模擬系統，支援 iPad 手寫觸控與 Google Gemini Live 即時口說發音評分。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff0f6",
+  "theme_color": "#fff0f6",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
