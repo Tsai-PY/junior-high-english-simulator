@@ -1,8 +1,7 @@
 /**
- * 108 課綱基本 1,200 字字彙骨幹驗證腳本 (對應規格書 4.3 步驟 5 & 驗收 T04/T05)
- * 執行方式：node scripts/verify_vocab.js
+ * 108 課綱完整 2,000 字字彙骨幹驗證腳本 (對應 v1.1 規格書 T04 & T05)
+ * 檢核：basic === 1200、common === 800、total === 2000、exam_core 與 level 一致、grade_band 完整、無重複
  */
-const fs = require("fs");
 const path = require("path");
 
 global.window = {};
@@ -15,15 +14,36 @@ if (!data || !Array.isArray(data.words) || !Array.isArray(data.themes)) {
 }
 
 const themeSet = new Set(data.themes);
+const validBands = new Set(["grade7", "grade8", "grade9"]);
 const idSet = new Set();
 const wordSet = new Set();
 let errors = 0;
 let basicCount = 0;
+let commonCount = 0;
+const bandCounts = { grade7: 0, grade8: 0, grade9: 0 };
 
 data.words.forEach((entry, i) => {
   const ctx = `Row ${i + 1} (${entry.id || "?"} / ${entry.word || "?"})`;
   if (!entry.id || !entry.word || !Array.isArray(entry.pos) || entry.pos.length === 0 || !entry.zh || !entry.theme || !entry.level) {
     console.error(`Missing required field at ${ctx}`);
+    errors++;
+  }
+  if (typeof entry.exam_core !== "boolean") {
+    console.error(`Missing boolean exam_core at ${ctx}`);
+    errors++;
+  }
+  if (!validBands.has(entry.grade_band)) {
+    console.error(`Invalid grade_band "${entry.grade_band}" at ${ctx}`);
+    errors++;
+  } else {
+    bandCounts[entry.grade_band]++;
+  }
+  if (entry.level === "basic" && entry.exam_core !== true) {
+    console.error(`exam_core mismatch for basic word at ${ctx}`);
+    errors++;
+  }
+  if (entry.level === "common" && entry.exam_core !== false) {
+    console.error(`exam_core mismatch for common word at ${ctx}`);
     errors++;
   }
   if (idSet.has(entry.id)) {
@@ -44,14 +64,16 @@ data.words.forEach((entry, i) => {
     errors++;
   }
   if (entry.level === "basic") basicCount++;
+  else if (entry.level === "common") commonCount++;
 });
 
 console.log(`Themes: ${data.themes.length}`);
-console.log(`Total words: ${data.words.length} (basic: ${basicCount})`);
+console.log(`Total words: ${data.words.length} (basic: ${basicCount}, common: ${commonCount})`);
+console.log(`Grade bands:`, bandCounts);
 console.log(`Errors: ${errors}`);
 
-if (errors > 0 || basicCount !== 1200) {
-  console.error(`FAILED: Expected 1200 basic words with 0 errors (got ${basicCount} basic, ${errors} errors).`);
+if (errors > 0 || basicCount !== 1200 || commonCount !== 800 || data.words.length !== 2000) {
+  console.error(`FAILED: Expected basic=1200, common=800, total=2000, errors=0.`);
   process.exit(1);
 }
-console.log("PASSED: T04 & T05 vocabulary backbone checks succeeded!");
+console.log("PASSED: v1.1 T04 & T05 2,000-word vocabulary backbone checks succeeded!");

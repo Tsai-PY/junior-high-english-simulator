@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>國中英文互動教學模擬系統（國一～國二） | Junior High English Simulator</title>
+  <title>國中英文互動教學模擬系統（國一～國三・會考總複習） | Junior High English Simulator</title>
 
   <!-- iOS / iPadOS PWA 設定（Safari「加入主畫面」呈現原生 App 體驗） -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -26,7 +26,7 @@
         <div class="brand-badge" aria-hidden="true">En</div>
         <div class="brand-text">
           <h1>國中英文互動教學模擬系統</h1>
-          <span class="brand-level">難度國一到國二</span>
+          <span class="brand-level">難度國一到國三・會考總複習</span>
         </div>
       </div>
 
@@ -62,10 +62,15 @@
         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
           <label for="gradeFilterSelect" style="position:absolute;left:-9999px;">選擇練習年級範圍</label>
           <select id="gradeFilterSelect" class="compact-select" aria-label="練習年級範圍">
-            <option value="all">年級：國一＋國二</option>
-            <option value="國一">只練：國一</option>
-            <option value="國二">只練：國二</option>
+            <option value="會考總複習">範圍：會考總複習（國一～國三）</option>
+            <option value="國三">年級：國三（累積至國三）</option>
+            <option value="國二">年級：國二（累積至國二）</option>
+            <option value="國一">年級：國一</option>
           </select>
+          <label class="grade-only-toggle" id="gradeOnlyCurrentWrap" style="display:none;" title="只出本年級新增的單字與文法，不混入前面年級">
+            <input type="checkbox" id="gradeOnlyCurrentToggle" />
+            <span>只練本年級新增</span>
+          </label>
           <button type="button" class="btn btn-primary btn-sm" id="refreshAllBtn">🎲 刷新全部題目</button>
           <button type="button" class="btn btn-outline btn-sm" id="resetAllBtn">🔄 全部重測</button>
         </div>
@@ -103,7 +108,7 @@
     </section>
 
     <footer class="app-footnote">
-      📚 教材對齊：十二年國教 108 課綱英語文附錄五參考字彙表與國中核心文法（美式 KK 音標）｜🔒 隱私說明：學習紀錄與錯題本僅儲存在本機瀏覽器（<code>localStorage</code>），不蒐集任何個人資料，換裝置前可透過「報告 → 匯出 CSV」備份。
+      📚 教材對齊：十二年國教 108 課綱英語文附錄五 2,000 字參考字彙表（基本 1,200 會考核心＋常用 800 國三加深）與國一～國三核心文法（美式 KK 音標）｜🔒 隱私說明：學習紀錄與錯題本僅儲存在本機瀏覽器（<code>localStorage</code>），不蒐集任何個人資料，換裝置前可透過「報告 → 匯出 CSV」備份。
     </footer>
   </main>
 

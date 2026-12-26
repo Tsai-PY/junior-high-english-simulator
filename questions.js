@@ -1,7 +1,7 @@
 /**
- * 國一～國二英文互動教學模擬系統 - 108 課綱課本級擴充題庫 (共 90 題)
- * 參考台灣 108 課綱（康軒／翰林／南一）七年級（國一）與八年級（國二）必學文法與單字編寫。
- * 每次測驗與「刷新題目」皆自動抽出 25 題（每單元 5 題），平均分布於國一（13 題）與國二（12 題）！
+ * 國中英文互動教學模擬系統 - 108 課綱全階段課本與會考題庫（國一～國三＋會考總複習）
+ * 參考台灣 108 課綱（康軒／翰林／南一）七年級（國一）、八年級（國二）與九年級（國三）必學文法、句型與 2,000 字參考字彙表編寫。
+ * 每次測驗與「刷新題目」皆自動依所選年級範圍抽出 25 題（每單元 5 題）！
  */
 
 window.ENGLISH_SIM_DATA = {
@@ -10,9 +10,9 @@ window.ENGLISH_SIM_DATA = {
       id: "vocab",
       number: 1,
       title: "單字遊戲",
-      subtitle: "看中文聽發音寫單字",
+      subtitle: "2,000字・三種出題法",
       icon: "🔤",
-      description: "預設先以慢速朗讀英文發音，收錄國一至國二課本 20 個必背核心單字。"
+      description: "完整收錄 108 課綱 2,000 字（基本 1,200 會考核心字＋常用 800 國三加深字），支援看中拼英、看英選中、聽音選字與 37 主題篩選。"
     },
     {
       id: "cloze",
@@ -20,15 +20,15 @@ window.ENGLISH_SIM_DATA = {
       title: "句子填填看",
       subtitle: "英文句子空格填空",
       icon: "✏️",
-      description: "完整涵蓋國一（be動詞、進行式、時間介系詞）與國二（過去式、比較級、不定詞與動名詞）課本句型。"
+      description: "涵蓋國一（be動詞、進行式）、國二（過去式、比較級、不定詞）至國三（現在完成式、被動語態、關係子句、條件句）課本句型。"
     },
     {
       id: "grammar_reading",
       number: 3,
       title: "文法選擇題",
-      subtitle: "國一～國二課本文法選擇",
+      subtitle: "國一～國三會考文法選擇",
       icon: "📖",
-      description: "收錄 108 課綱國一至國二 16 題課本必考文法選擇題，點選答案立即訂正並顯示詳解。"
+      description: "收錄 108 課綱國一至國三課本與會考必考文法選擇題（含現在完成式、被動語態、關係子句、條件句與複合句），作答立即顯示詳解。"
     },
     {
       id: "listening",
@@ -36,15 +36,15 @@ window.ENGLISH_SIM_DATA = {
       title: "聽音拼寫",
       subtitle: "聽發音寫單字或短句",
       icon: "🎧",
-      description: "聆聽英文發音（可切換慢速），練習國一～國二課本高頻單字與生活對話短句。"
+      description: "聆聽英文發音（可切換慢速），練習國一～國三課本高頻單字與生活／會考實用短句。"
     },
     {
       id: "speaking",
       number: 5,
       title: "AI 口說發音考驗",
-      subtitle: "看句子唸英文 · Google AI 評分",
+      subtitle: "看句子唸英文 · AI 評分",
       icon: "🎙️",
-      description: "朗讀國一～國二課本實用句子，由 Google Gemini AI 聆聽錄音並即時給予發音糾正。"
+      description: "朗讀國一～國三課本實用與會考重點句子，支援免費瀏覽器語音比對與 Google Gemini Live 即時口說評分。"
     }
   ],
 
@@ -766,6 +766,175 @@ window.ENGLISH_SIM_DATA = {
       answer: "world",
       accepted: ["world"],
       explanation: "【康軒國一 L3-L4 考卷】in the world 意為「在世界上」。"
+    },
+    // 國三會考核心句型填空 (15題)
+    {
+      id: "c33",
+      level: "國三",
+      before: "My family has lived in Kaohsiung ",
+      after: " 2018.",
+      hint: "提示：國三現在完成式，接「過去時間點」的介系詞（since / for）",
+      chinese: "我們家自從 2018 年就住在高雄了。",
+      answer: "since",
+      accepted: ["since"],
+      explanation: "【國三・現在完成式】2018 是「過去的時間點」，搭配現在完成式表示「自從……」要用 since（接一段時間才用 for）。"
+    },
+    {
+      id: "c34",
+      level: "國三",
+      before: "She has studied English ",
+      after: " five years.",
+      hint: "提示：國三現在完成式，接「一段時間」的介系詞（since / for）",
+      chinese: "她已經學英文五年了。",
+      answer: "for",
+      accepted: ["for"],
+      explanation: "【國三・現在完成式】five years 是「持續的一段時間」，搭配現在完成式要用 for。"
+    },
+    {
+      id: "c35",
+      level: "國三",
+      before: "Have you ever ",
+      after: " to Japan with your family?",
+      hint: "提示：國三現在完成式經驗用法，請填入 be 動詞的過去分詞（p.p.）",
+      chinese: "你曾經和家人去過日本嗎？",
+      answer: "been",
+      accepted: ["been"],
+      explanation: "【國三・現在完成式】「have/has been to + 地點」表示「曾經去過某地（現在已回來）」，故填入 been。"
+    },
+    {
+      id: "c36",
+      level: "國三",
+      before: "English is ",
+      after: " by millions of people around the world.",
+      hint: "提示：國三現在被動語態，請填入 speak 的過去分詞（p.p.）",
+      chinese: "全世界有數百萬人說英語。",
+      answer: "spoken",
+      accepted: ["spoken"],
+      explanation: "【國三・被動語態】被動語態結構為「be + p.p.」，speak 的三態為 speak - spoke - spoken，故填入 spoken。"
+    },
+    {
+      id: "c37",
+      level: "國三",
+      before: "Taipei 101 was ",
+      after: " in 2004 and became a famous landmark.",
+      hint: "提示：國三過去被動語態，請填入 build 的過去分詞（p.p.）",
+      chinese: "台北 101 建於 2004 年，成為著名地標。",
+      answer: "built",
+      accepted: ["built"],
+      explanation: "【國三・過去被動語態】was + p.p. 表示過去被動，build 的三態為 build - built - built，故填 built。"
+    },
+    {
+      id: "c38",
+      level: "國三",
+      before: "The boy ",
+      after: " is wearing a red cap is my cousin.",
+      hint: "提示：國三關係代名詞，先行詞是「人」（who / which）",
+      chinese: "那個戴紅帽子的男孩是我的表弟。",
+      answer: "who",
+      accepted: ["who"],
+      altAccepted: ["that"],
+      explanation: "【國三・關係子句】先行詞 The boy 是「人」，且在子句中當主詞，最標準的關係代名詞為 who（that 亦可接受）。"
+    },
+    {
+      id: "c39",
+      level: "國三",
+      before: "The cake ",
+      after: " my mom made tastes delicious.",
+      hint: "提示：國三關係代名詞，先行詞是「事物」（who / which）",
+      chinese: "我媽媽做的蛋糕嚐起來很美味。",
+      answer: "which",
+      accepted: ["which"],
+      altAccepted: ["that"],
+      explanation: "【國三・關係子句】先行詞 The cake 是「事物」，關係代名詞用 which（that 亦可接受）。"
+    },
+    {
+      id: "c40",
+      level: "國三",
+      before: "If it ",
+      after: " tomorrow, we will stay home and watch a movie.",
+      hint: "提示：國三條件句（以現在式代替未來式），請填入 rain 的正確形式",
+      chinese: "如果明天下雨，我們就待在家看電影。",
+      answer: "rains",
+      accepted: ["rains"],
+      explanation: "【國三・條件子句】If 引導的條件副詞子句須用「現在簡單式代替未來式」，主詞 it 為三單，故填入 rains。"
+    },
+    {
+      id: "c41",
+      level: "國三",
+      before: "If I ",
+      after: " you, I would start preparing for the exam earlier.",
+      hint: "提示：國三與現在事實相反的假設，be 動詞一律用哪個字？",
+      chinese: "如果我是你，我會早點開始準備考試。",
+      answer: "were",
+      accepted: ["were"],
+      explanation: "【國三・假設語氣基礎】與現在事實相反的假設句「If I were you, I would...」，不論主詞為何，be 動詞一律使用 were。"
+    },
+    {
+      id: "c42",
+      level: "國三",
+      before: "",
+      after: " it was raining heavily, they still finished the race.",
+      hint: "提示：國三讓步連接詞「雖然」，請填入一個字（不可與 but 連用）",
+      chinese: "雖然雨下得很大，他們還是完成了比賽。",
+      answer: "Although",
+      accepted: ["although"],
+      altAccepted: ["though"],
+      explanation: "【國三・連接詞】Although / Though 表示「雖然」，注意英文中 although 與 but 不可出現在同一個句子裡！"
+    },
+    {
+      id: "c43",
+      level: "國三",
+      before: "The box is ",
+      after: " heavy for the little boy to carry.",
+      hint: "提示：國三句型「太……以至於不能……」（too ... to）",
+      chinese: "這個箱子對小男孩來說太重了而搬不動。",
+      answer: "too",
+      accepted: ["too"],
+      explanation: "【國三・too...to 句型】「too + adj. + (for 人) + to V」表示「太……而無法……」，故填入 too。"
+    },
+    {
+      id: "c44",
+      level: "國三",
+      before: "The movie was ",
+      after: " touching that everyone in the theater cried.",
+      hint: "提示：國三句型「如此……以至於……」（so ... that）",
+      chinese: "這部電影如此感人，以至於戲院裡每個人都哭了。",
+      answer: "so",
+      accepted: ["so"],
+      explanation: "【國三・so...that 句型】「so + 形容詞/副詞 + that + 子句」表示「如此……以至於……」，故填入 so。"
+    },
+    {
+      id: "c45",
+      level: "國三",
+      before: "My grandpa ",
+      after: " to be a math teacher, but now he is retired.",
+      hint: "提示：國三句型「過去曾經……」（_____ to + 原形動詞）",
+      chinese: "我爺爺以前是一位數學老師，但現在退休了。",
+      answer: "used",
+      accepted: ["used"],
+      explanation: "【國三・used to 句型】「used to + 原形動詞」表示「過去習慣／曾經……（現在已不再如此）」，故填入 used。"
+    },
+    {
+      id: "c46",
+      level: "國三",
+      before: "The weather is nice today, ",
+      after: " it?",
+      hint: "提示：國三附加問句（前肯後否），請填入縮寫",
+      chinese: "今天天氣很好，不是嗎？",
+      answer: "isn't",
+      accepted: ["isn't"],
+      explanation: "【國三・附加問句】前句為肯定 be 動詞 is，附加問句須採「前肯後否」並使用縮寫 isn't。"
+    },
+    {
+      id: "c47",
+      level: "國三",
+      before: "The school sports day will be ",
+      after: " next Friday.",
+      hint: "提示：國三未來被動語態，請填入 hold（舉辦）的過去分詞",
+      chinese: "學校運動會將於下週五舉行。",
+      answer: "held",
+      accepted: ["held"],
+      explanation: "【國三・未來被動語態】will be + p.p. 表示未來將被……；hold（舉辦）三態為 hold - held - held，故填入 held。"
     }
   ],
 
@@ -1374,6 +1543,277 @@ window.ENGLISH_SIM_DATA = {
       ],
       answer: "D",
       explanation: "【康軒國一 L3-L4 考卷】否定疑問句開頭只能使用縮寫 (D) Can't（不可用 Can not 或 Cannot 放句首）。"
+    },
+    // 國三會考核心文法選擇題 (18題：完整涵蓋 6 大國三文法群組 G31–G36)
+    {
+      id: "g_g9_1",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・現在完成式 (G31)",
+      question: "Kevin ______ in Taipei since he was ten years old.",
+      options: [
+        { label: "A", text: "lives" },
+        { label: "B", text: "lived" },
+        { label: "C", text: "has lived" },
+        { label: "D", text: "will live" }
+      ],
+      answer: "C",
+      explanation: "【國三・現在完成式】看到「since + 過去時間點／過去式子句」表示從過去持續到現在，主要子句須用現在完成式 (C) has lived；(B) lived 僅表過去單一事實，無法表達持續至今。"
+    },
+    {
+      id: "g_g9_2",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・現在完成式 (G31)",
+      question: "A: Where is Amy? B: She ______ to the library. She isn't here now.",
+      options: [
+        { label: "A", text: "has been" },
+        { label: "B", text: "has gone" },
+        { label: "C", text: "went" },
+        { label: "D", text: "goes" }
+      ],
+      answer: "B",
+      explanation: "【國三・has gone to vs. has been to】後句提示 She isn't here now（人現在不在這裡），表示「去了某地還沒回來」，要用 (B) has gone；(A) has been 表示「曾經去過（人已回來）」。"
+    },
+    {
+      id: "g_g9_3",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・現在完成式 (G31)",
+      question: "I haven't finished my science report ______, so I can't play video games now.",
+      options: [
+        { label: "A", text: "already" },
+        { label: "B", text: "ever" },
+        { label: "C", text: "just" },
+        { label: "D", text: "yet" }
+      ],
+      answer: "D",
+      explanation: "【國三・現在完成式副詞】否定句與疑問句句尾表示「尚未、還沒」要用 (D) yet；already 和 just 通常用於肯定句中。"
+    },
+    {
+      id: "g_g9_4",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・被動語態 (G32)",
+      question: "These delicious cookies ______ by my sister yesterday afternoon.",
+      options: [
+        { label: "A", text: "made" },
+        { label: "B", text: "are made" },
+        { label: "C", text: "were made" },
+        { label: "D", text: "have made" }
+      ],
+      answer: "C",
+      explanation: "【國三・過去被動語態】餅乾是被做的（by my sister），且時間是 yesterday afternoon（過去），複數主詞 cookies 搭配 (C) were made；(A) made 為主動語態，(B) are made 時態不符。"
+    },
+    {
+      id: "g_g9_5",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・被動語態 (G32)",
+      question: "A new library ______ in our town next year.",
+      options: [
+        { label: "A", text: "will build" },
+        { label: "B", text: "will be built" },
+        { label: "C", text: "is built" },
+        { label: "D", text: "was built" }
+      ],
+      answer: "B",
+      explanation: "【國三・未來被動語態】圖書館是「將被建造」，時間為 next year，結構為「will be + p.p.」，故選 (B) will be built；(A) 少了被動語態。"
+    },
+    {
+      id: "g_g9_6",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・被動語態 (G32)",
+      question: "The classroom must ______ clean after school every day.",
+      options: [
+        { label: "A", text: "keep" },
+        { label: "B", text: "kept" },
+        { label: "C", text: "be kept" },
+        { label: "D", text: "keeping" }
+      ],
+      answer: "C",
+      explanation: "【國三・含助動詞的被動語態】情態助動詞（must / can / should）的被動結構為「助動詞 + be + p.p.」，教室必須「被保持」乾淨，故選 (C) be kept。"
+    },
+    {
+      id: "g_g9_7",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・關係子句 (G33)",
+      question: "Do you know the girl ______ is talking with our English teacher?",
+      options: [
+        { label: "A", text: "who" },
+        { label: "B", text: "which" },
+        { label: "C", text: "whose" },
+        { label: "D", text: "what" }
+      ],
+      answer: "A",
+      explanation: "【國三・關係代名詞】先行詞 the girl 是「人」，且關係代名詞在子句中當主詞（is talking），故選 (A) who；(B) which 僅用於事物，(C) whose 後須接名詞。"
+    },
+    {
+      id: "g_g9_8",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・關係子句 (G33)",
+      question: "I bought a storybook ______ has many colorful pictures.",
+      options: [
+        { label: "A", text: "who" },
+        { label: "B", text: "which" },
+        { label: "C", text: "where" },
+        { label: "D", text: "whose" }
+      ],
+      answer: "B",
+      explanation: "【國三・關係代名詞】先行詞 a storybook 是「事物」，且後方直接接動詞 has（關代當主詞），故選 (B) which。"
+    },
+    {
+      id: "g_g9_9",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・關係子句 (G33)",
+      question: "This is the boy ______ father is a famous baseball coach.",
+      options: [
+        { label: "A", text: "who" },
+        { label: "B", text: "which" },
+        { label: "C", text: "whose" },
+        { label: "D", text: "that" }
+      ],
+      answer: "C",
+      explanation: "【國三・所有格關代 whose】空白後直接接名詞 father，表示「那個男孩的爸爸」，表所屬關係須用所有格關係代名詞 (C) whose。"
+    },
+    {
+      id: "g_g9_10",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・條件與假設 (G34)",
+      question: "If he ______ hard, he will pass the senior high school entrance exam.",
+      options: [
+        { label: "A", text: "study" },
+        { label: "B", text: "studies" },
+        { label: "C", text: "will study" },
+        { label: "D", text: "studied" }
+      ],
+      answer: "B",
+      explanation: "【國三・條件子句】If 引導條件副詞子句時，須用「現在簡單式代替未來式」，不可選 (C) will study；主詞 he 為第三人稱單數，故選 (B) studies。"
+    },
+    {
+      id: "g_g9_11",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・條件與假設 (G34)",
+      question: "If I ______ a bird, I would fly around the world.",
+      options: [
+        { label: "A", text: "am" },
+        { label: "B", text: "was" },
+        { label: "C", text: "were" },
+        { label: "D", text: "will be" }
+      ],
+      answer: "C",
+      explanation: "【國三・假設語氣基礎】與現在事實相反的假設句（人不可能變成鳥），If 子句的 be 動詞不論主詞為何一律用 (C) were，主要子句用 would + 原形動詞。"
+    },
+    {
+      id: "g_g9_12",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・條件與假設 (G34)",
+      question: "You won't catch the early train ______ you leave home right now.",
+      options: [
+        { label: "A", text: "unless" },
+        { label: "B", text: "if" },
+        { label: "C", text: "because" },
+        { label: "D", text: "although" }
+      ],
+      answer: "A",
+      explanation: "【國三・條件連接詞 unless】unless = if ... not（除非……否則不……）。句意為「除非你現在立刻出門，否則趕不上早班火車」，故選 (A) unless。"
+    },
+    {
+      id: "g_g9_13",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・連接詞與複合句 (G35)",
+      question: "______ Jenny was very tired, she still helped her brother with his math.",
+      options: [
+        { label: "A", text: "Because" },
+        { label: "B", text: "Although" },
+        { label: "C", text: "So" },
+        { label: "D", text: "If" }
+      ],
+      answer: "B",
+      explanation: "【國三・讓步連接詞】前後句語氣轉折（雖然很累，但仍然幫忙弟弟），故選 (B) Although；且注意英文中 Although 不可與 but 並用。"
+    },
+    {
+      id: "g_g9_14",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・連接詞與複合句 (G35)",
+      question: "______ Tom ______ his sister likes eating spicy food. They both prefer sweet snacks.",
+      options: [
+        { label: "A", text: "Both; and" },
+        { label: "B", text: "Either; or" },
+        { label: "C", text: "Neither; nor" },
+        { label: "D", text: "Not only; but also" }
+      ],
+      answer: "C",
+      explanation: "【國三・對等連接詞】後句說兩人都偏愛甜食，可見兩人「都不」愛吃辣，且動詞 likes 為單數（配合靠近的 his sister），故選 (C) Neither; nor（既不……也不……）。"
+    },
+    {
+      id: "g_g9_15",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・連接詞與複合句 (G35)",
+      question: "I waited at the bus stop ______ the last bus arrived.",
+      options: [
+        { label: "A", text: "until" },
+        { label: "B", text: "although" },
+        { label: "C", text: "unless" },
+        { label: "D", text: "whether" }
+      ],
+      answer: "A",
+      explanation: "【國三・時間連接詞 until】wait 搭配 until 表示「一直等到……為止」，句意為「我在公車站一直等到末班車抵達」，故選 (A) until。"
+    },
+    {
+      id: "g_g9_16",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・間接問句 (G36)",
+      question: "Could you tell me ______?",
+      options: [
+        { label: "A", text: "where is the MRT station" },
+        { label: "B", text: "where the MRT station is" },
+        { label: "C", text: "where does the MRT station" },
+        { label: "D", text: "is where the MRT station" }
+      ],
+      answer: "B",
+      explanation: "【國三・間接問句】名詞子句（間接問句）必須採用「直述句語序（疑問詞 + 主詞 + 動詞）」，不可倒裝成 (A)，故選 (B) where the MRT station is。"
+    },
+    {
+      id: "g_g9_17",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・附加問句 (G36)",
+      question: "Peter has never been to Tainan, ______?",
+      options: [
+        { label: "A", text: "has he" },
+        { label: "B", text: "hasn't he" },
+        { label: "C", text: "does he" },
+        { label: "D", text: "didn't he" }
+      ],
+      answer: "A",
+      explanation: "【國三・含否定副詞的附加問句】前句含有否定字 never，視為否定句，因此附加問句須採「前否後肯」，且助動詞延續 has，故選 (A) has he。"
+    },
+    {
+      id: "g_g9_18",
+      kind: "grammar",
+      level: "國三",
+      category: "國三會考文法・so...that / too...to (G36)",
+      question: "The math problem was ______ difficult ______ almost nobody could solve it.",
+      options: [
+        { label: "A", text: "too; to" },
+        { label: "B", text: "so; that" },
+        { label: "C", text: "such; that" },
+        { label: "D", text: "enough; to" }
+      ],
+      answer: "B",
+      explanation: "【國三・so...that 句型】後面 almost nobody could solve it 是完整子句（排除接原形動詞的 too...to），且 difficult 是形容詞不是名詞片語（排除 such...that），故選 (B) so; that。"
     }
   ],
 
@@ -1701,6 +2141,117 @@ window.ENGLISH_SIM_DATA = {
       chinese: "它在桌子下。",
       phonetic: "康軒國一考卷翻譯題",
       explanation: "【康軒國一 L3-L4 考卷】方位介系詞 under 表示「在……下面」。"
+    },
+    // 國三會考聽音拼寫 (5單字 + 5短句)
+    {
+      id: "l30",
+      level: "國三",
+      kind: "單字聽寫",
+      audioText: "environment",
+      answer: "environment",
+      accepted: ["environment"],
+      chinese: "環境",
+      phonetic: "/ɪnˈvaɪrənmənt/",
+      explanation: "【國三會考高頻字】environment (n.) 注意中間有一個不發音的 n（en-vi-ron-ment），切記別漏寫！"
+    },
+    {
+      id: "l31",
+      level: "國三",
+      kind: "單字聽寫",
+      audioText: "experience",
+      answer: "experience",
+      accepted: ["experience"],
+      chinese: "經驗；體驗",
+      phonetic: "/ɪkˈspɪriəns/",
+      explanation: "【國三會考高頻字】experience (n./v.) 拆成 ex-pe-ri-ence，結尾是 -ence。"
+    },
+    {
+      id: "l32",
+      level: "國三",
+      kind: "單字聽寫",
+      audioText: "knowledge",
+      answer: "knowledge",
+      accepted: ["knowledge"],
+      chinese: "知識",
+      phonetic: "/ˈnɑlɪdʒ/",
+      explanation: "【國三會考高頻字】knowledge (n.) 字首 k 不發音（know + ledge），不可數名詞。"
+    },
+    {
+      id: "l33",
+      level: "國三",
+      kind: "單字聽寫",
+      audioText: "volunteer",
+      answer: "volunteer",
+      accepted: ["volunteer"],
+      chinese: "志工；自願",
+      phonetic: "/ˌvɑlənˈtɪr/",
+      explanation: "【國三加深常用字】volunteer (n./v.) 拆解為 vol-un-teer，字尾有兩個 e。"
+    },
+    {
+      id: "l34",
+      level: "國三",
+      kind: "單字聽寫",
+      audioText: "communicate",
+      answer: "communicate",
+      accepted: ["communicate"],
+      chinese: "溝通；交流",
+      phonetic: "/kəˈmjunəˌket/",
+      explanation: "【國三加深常用字】communicate (v.) 注意有兩個 m（com-mu-ni-cate），常搭配 with。"
+    },
+    {
+      id: "l35",
+      level: "國三",
+      kind: "短句聽寫",
+      audioText: "Have you ever been to Kyoto?",
+      answer: "Have you ever been to Kyoto?",
+      accepted: ["have you ever been to kyoto"],
+      chinese: "你曾經去過京都嗎？",
+      phonetic: "國三現在完成式經驗問句",
+      explanation: "【國三・現在完成式】Have you ever been to + 地點？詢問是否曾去過某地。"
+    },
+    {
+      id: "l36",
+      level: "國三",
+      kind: "短句聽寫",
+      audioText: "English is spoken all over the world.",
+      answer: "English is spoken all over the world.",
+      accepted: ["english is spoken all over the world"],
+      chinese: "世界各地都在說英語。",
+      phonetic: "國三現在被動語態",
+      explanation: "【國三・被動語態】is spoken 為現在被動，all over the world 意為「遍及全世界」。"
+    },
+    {
+      id: "l37",
+      level: "國三",
+      kind: "短句聽寫",
+      audioText: "If it rains tomorrow, we will stay home.",
+      answer: "If it rains tomorrow, we will stay home.",
+      accepted: ["if it rains tomorrow we will stay home", "if it rains tomorrow, we will stay home"],
+      chinese: "如果明天下雨，我們就待在家裡。",
+      phonetic: "國三條件副詞子句",
+      explanation: "【國三・條件子句】If 子句用現在式 rains 代替未來式，主要子句用 will stay。"
+    },
+    {
+      id: "l38",
+      level: "國三",
+      kind: "短句聽寫",
+      audioText: "Could you tell me where the station is?",
+      answer: "Could you tell me where the station is?",
+      accepted: ["could you tell me where the station is"],
+      chinese: "請問你能告訴我車站在哪裡嗎？",
+      phonetic: "國三間接問句",
+      explanation: "【國三・間接問句】間接問句採直述語序「where + the station + is」，不可倒裝。"
+    },
+    {
+      id: "l39",
+      level: "國三",
+      kind: "短句聽寫",
+      audioText: "Although he was tired, he kept studying.",
+      answer: "Although he was tired, he kept studying.",
+      accepted: ["although he was tired he kept studying", "although he was tired, he kept studying"],
+      chinese: "雖然他很累，但他仍然繼續讀書。",
+      phonetic: "國三讓步連接詞",
+      explanation: "【國三・Although + keep V-ing】Although 不與 but 連用，keep 後面接動名詞 studying。"
     }
   ],
 
@@ -1901,6 +2452,87 @@ window.ENGLISH_SIM_DATA = {
       chinese: "報紙在桌子上。",
       focusTip: "發音重點：newspapers 重音在 news-，字尾 s 唸 /z/；table 尾音 l 輕頂上顎。",
       explanation: "【康軒國一 L3-L4 考卷】考卷造句原句，複數名詞 newspapers 搭配 are。"
+    },
+    // 國三會考核心口說句 (10題)
+    {
+      id: "s25",
+      level: "國三",
+      sentence: "I have lived in Taiwan since I was born.",
+      chinese: "我從出生以來就一直住在台灣。",
+      focusTip: "發音重點：lived 字尾 -ed 唸 /d/；since 尾音 /ns/ 清晰；born 捲舌清楚。",
+      explanation: "【國三・現在完成式】since 引導過去時間點，表達從出生持續至今的狀態。"
+    },
+    {
+      id: "s26",
+      level: "國三",
+      sentence: "Have you ever visited the night markets in Tainan?",
+      chinese: "你曾經逛過台南的夜市嗎？",
+      focusTip: "發音重點：visited 唸三音節 /ˈvɪzɪtɪd/；Yes/No 問句句尾 Tainan 語調微微上揚。",
+      explanation: "【國三・現在完成式經驗】練習用 Have you ever + p.p. 詢問生活經驗。"
+    },
+    {
+      id: "s27",
+      level: "國三",
+      sentence: "This bridge was built more than fifty years ago.",
+      chinese: "這座橋是在五十多年前建造的。",
+      focusTip: "發音重點：bridge 尾音 /dʒ/；built 尾音 t 輕點；fifty 重音在第一音節。",
+      explanation: "【國三・過去被動語態】was built 表示過去被建造，more than 意為「超過」。"
+    },
+    {
+      id: "s28",
+      level: "國三",
+      sentence: "The girl who won the prize is my classmate.",
+      chinese: "贏得獎項的那個女孩是我的同學。",
+      focusTip: "發音重點：won 唸 /wʌn/（與 one 同音）；prize 尾音 /z/ 振動聲帶。",
+      explanation: "【國三・關係子句】who won the prize 修飾主詞 The girl，朗讀時可在 prize 後略作停頓。"
+    },
+    {
+      id: "s29",
+      level: "國三",
+      sentence: "If it doesn't rain tomorrow, we will go hiking.",
+      chinese: "如果明天不下雨，我們就去健行。",
+      focusTip: "發音重點：doesn't 唸 /ˈdʌznt/；tomorrow 後稍微停頓再接主要子句。",
+      explanation: "【國三・條件子句】If 條件句用現在式代替未來式，go hiking 表示「去健行」。"
+    },
+    {
+      id: "s30",
+      level: "國三",
+      sentence: "Although the test was hard, I did my best.",
+      chinese: "雖然這次考試很難，但我已經盡力了。",
+      focusTip: "發音重點：Although 的 th 咬舌有聲 /ð/；best 尾音 st 清楚。",
+      explanation: "【國三・讓步連接詞】do one's best 意為「盡全力」，會考作文與口說都超好用！"
+    },
+    {
+      id: "s31",
+      level: "國三",
+      sentence: "Could you tell me how to get to the train station?",
+      chinese: "請問你能告訴我怎麼去火車站嗎？",
+      focusTip: "發音重點：Could you 可自然連音唸成 /ˈkʊdʒu/；禮貌問句語調輕揚。",
+      explanation: "【國三・名詞片語】how to get to...（如何到達……）是出國問路必備句型！"
+    },
+    {
+      id: "s32",
+      level: "國三",
+      sentence: "The coffee is too hot for me to drink right now.",
+      chinese: "這杯咖啡對我來說太燙了，現在沒辦法喝。",
+      focusTip: "發音重點：too 語氣稍微加重；hot 與 drink 尾音清晰收尾。",
+      explanation: "【國三・too...to 句型】表達「太……而無法……」，口語中十分常見。"
+    },
+    {
+      id: "s33",
+      level: "國三",
+      sentence: "I used to be afraid of speaking English in public.",
+      chinese: "我以前很害怕在公開場合說英文。",
+      focusTip: "發音重點：used to 連唸成 /ˈjustə/；afraid 重音在第二音節 -fraid。",
+      explanation: "【國三・used to 句型】used to + V 表示過去曾經如此，be afraid of + V-ing 表示「害怕……」。"
+    },
+    {
+      id: "s34",
+      level: "國三",
+      sentence: "Protecting the environment is everyone's responsibility.",
+      chinese: "保護環境是每個人的責任。",
+      focusTip: "發音重點：environment 重音在 -vi-；responsibility 重音在 -bil-，放慢唸清楚每個音節。",
+      explanation: "【國三會考議題句】動名詞片語 Protecting the environment 當主詞，搭配單數動詞 is。"
     }
   ]
 };

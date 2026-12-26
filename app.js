@@ -13,16 +13,25 @@
   const STORAGE_KEY_STORE = "jh_english_learning_store_v1";
   const STORAGE_KEY_PREFS = "jh_english_ui_prefs_v1";
 
-  // 合併 1,200 字課綱字彙骨幹與原有 32 題精選課本／考卷單字（不浪費既有例句、音標與解析）
+  // 合併 2,000 字課綱字彙骨幹（基本 1,200 會考核心＋常用 800 國三加深）與原有精選課本／考卷單字
   const CURATED_VOCAB_MAP = new Map((DATA.vocab || []).map((v) => [v.answer.toLowerCase(), v]));
   const VOCAB_POOL =
     BACKBONE.words.length > 0
       ? BACKBONE.words.map((w) => {
           const curated = CURATED_VOCAB_MAP.get(w.word.toLowerCase());
           const posStr = curated ? curated.pos : (w.pos || []).join(" / ");
+          const tier = w.tier || "basic";
+          const examCore = typeof w.exam_core === "boolean" ? w.exam_core : tier !== "common";
+          const level = w.grade_hint || (tier === "common" ? "國三" : "國一");
+          const defaultExplanation = examCore
+            ? `【108 課綱基本 1,200 會考核心字・${w.theme}】${w.word} (${posStr}) 意為「${w.zh}」，屬於國中會考必背基本字彙。`
+            : `【108 課綱常用 800 國三加深字・${w.theme}】${w.word} (${posStr}) 意為「${w.zh}」，屬於國三會考閱讀與進階加深字彙。`;
           return {
             id: w.id,
-            level: w.grade_hint || "國一",
+            level,
+            tier,
+            exam_core: examCore,
+            grade_band: w.grade_band || (level === "國二" ? "grade8" : level === "國三" ? "grade9" : "grade7"),
             theme: w.theme,
             chinese: curated ? curated.chinese : w.zh,
             pos: posStr,
@@ -31,12 +40,10 @@
             answer: w.word,
             example: curated ? curated.example : "",
             exampleZh: curated ? curated.exampleZh : "",
-            explanation: curated
-              ? curated.explanation
-              : `【108 課綱基本 1,200 字・${w.theme}】${w.word} (${posStr}) 意為「${w.zh}」，屬於國中會考必背基本字彙。`
+            explanation: curated ? curated.explanation : defaultExplanation
           };
         })
-      : DATA.vocab || [];
+      : (DATA.vocab || []).map((v) => ({ ...v, tier: "basic", exam_core: true }));
 
   function getPoolForSection(secId) {
     return secId === "vocab" ? VOCAB_POOL : DATA[secId] || [];
@@ -55,7 +62,8 @@
     firstAttempts: {}, // { [qId]: { isCorrect, userAnswer, userAnswerDisplay, correctAnswer, explanation, usedHint, timestamp } }
     wrongBook: {}, // 間隔重複錯題本 { [qId]: { id, sectionId, prompt, correctAnswer, explanation, intervalDays, nextDue, streak, wrongCount, corrected, lastResult } }
     activeQuestions: {}, // 目前抽出的 5 大單元各 5 題（共 25 題，可隨時刷新）
-    gradeFilter: "all", // "all" | "國一" | "國二"
+    gradeFilter: "會考總複習", // "國一" | "國二" | "國三" | "會考總複習"
+    gradeOnlyCurrent: false, // 勾選後只練本年級新增（國二／國三有效）
     vocabMode: "spell", // "spell"（看中拼英） | "en2zh"（看英選中） | "audio2en"（聽音選字）
     vocabTheme: "all", // "all" | 37 主題之一
     vocabHintShown: {},
@@ -106,6 +114,8 @@
     refreshSectionBtn: document.getElementById("refreshSectionBtn"),
     resetAllBtn: document.getElementById("resetAllBtn"),
     gradeFilterSelect: document.getElementById("gradeFilterSelect"),
+    gradeOnlyCurrentWrap: document.getElementById("gradeOnlyCurrentWrap"),
+    gradeOnlyCurrentToggle: document.getElementById("gradeOnlyCurrentToggle"),
     openWrongBookBtn: document.getElementById("openWrongBookBtn"),
     dueReviewCount: document.getElementById("dueReviewCount"),
     wrongBookDialog: document.getElementById("wrongBookDialog"),
@@ -149,6 +159,13 @@
     if (!level) return "";
     const cls = level === "國一" ? "level-g6" : level === "國二" ? "level-g7" : "level-g8";
     return `<span class="level-badge ${cls}">難度：${escapeHtml(level)}</span>`;
+  }
+
+  function renderCoreBadge(q) {
+    if (!q || typeof q.exam_core !== "boolean") return "";
+    return q.exam_core
+      ? `<span class="core-badge core-exam">會考核心</span>`
+      : `<span class="core-badge core-advanced">國三加深</span>`;
   }
 
   function normalizeText(str) {
@@ -268,7 +285,8 @@
           wrongBook: state.wrongBook,
           results: compactResults,
           activeIds,
-          gradeFilter: state.gradeFilter
+          gradeFilter: state.gradeFilter,
+          gradeOnlyCurrent: state.gradeOnlyCurrent
         })
       );
     } catch (err) {
@@ -284,7 +302,12 @@
       if (parsed.firstAttempts) state.firstAttempts = parsed.firstAttempts;
       if (parsed.wrongBook) state.wrongBook = parsed.wrongBook;
       if (parsed.results) state.results = parsed.results;
-      if (parsed.gradeFilter) state.gradeFilter = parsed.gradeFilter;
+      if (parsed.gradeFilter) {
+        state.gradeFilter = parsed.gradeFilter === "all" ? "會考總複習" : parsed.gradeFilter;
+      }
+      if (typeof parsed.gradeOnlyCurrent === "boolean") {
+        state.gradeOnlyCurrent = parsed.gradeOnlyCurrent;
+      }
 
       if (parsed.activeIds) {
         let valid = true;
@@ -393,7 +416,15 @@
     return [...fresh, ...used].slice(0, count);
   }
 
-  const LEVEL_ORDER = { 國一: 1, 國二: 2 };
+  const LEVEL_ORDER = { 國一: 1, 國二: 2, 國三: 3 };
+
+  function getAllowedGrades() {
+    const gf = state.gradeFilter === "all" ? "會考總複習" : state.gradeFilter;
+    if (gf === "國一") return ["國一"];
+    if (gf === "國二") return state.gradeOnlyCurrent ? ["國二"] : ["國一", "國二"];
+    if (gf === "國三") return state.gradeOnlyCurrent ? ["國三"] : ["國一", "國二", "國三"];
+    return ["國一", "國二", "國三"];
+  }
 
   /**
    * 同主題／同詞性干擾選項引擎（對應規格書 4.5 & T08：避免雙重正解與不同詞性過於明顯的干擾）
@@ -444,7 +475,7 @@
   }
 
   /**
-   * 依單元從 108 課綱題庫抽選 5 題（第 1 關使用 1,200 字字彙骨幹並支援 37 主題與年級篩選）
+   * 依單元從 108 課綱題庫抽選 5 題（支援四段累積年級：國一 / 國二 / 國三 / 會考總複習 + 只練本年級新增）
    */
   function buildSectionQuestions(secId, prevList = []) {
     let rawPool = getPoolForSection(secId);
@@ -452,60 +483,71 @@
       const themed = rawPool.filter((q) => q.theme === state.vocabTheme);
       if (themed.length >= 5) rawPool = themed;
     }
-    const pool =
-      state.gradeFilter === "all"
-        ? rawPool
-        : rawPool.filter((q) => q.level === state.gradeFilter);
+
+    const allowedGrades = getAllowedGrades();
+    const allowedSet = new Set(allowedGrades);
+    const pool = rawPool.filter((q) => allowedSet.has(q.level));
     const effectivePool = pool.length >= 5 ? pool : rawPool;
     const prevSet = new Set(prevList.map((q) => q.id));
-    let picked = [];
 
-    if (state.gradeFilter !== "all") {
+    // 單一年級模式（國一，或勾選「只練本年級新增」的國二／國三）
+    if (allowedGrades.length === 1) {
       if (secId === "listening") {
         const words = effectivePool.filter((q) => q.kind === "單字聽寫");
         const sents = effectivePool.filter((q) => q.kind === "短句聽寫");
-        picked = [...pickAvoidingPrev(words, 3, prevSet), ...pickAvoidingPrev(sents, 2, prevSet)];
-        return picked;
+        return [...pickAvoidingPrev(words, 3, prevSet), ...pickAvoidingPrev(sents, 2, prevSet)];
       }
       return pickAvoidingPrev(effectivePool, 5, prevSet);
     }
 
-    if (secId === "vocab") {
-      picked = [
-        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國一"), 3, prevSet),
-        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國二"), 2, prevSet)
-      ];
-    } else if (secId === "cloze") {
-      picked = [
+    // 累積兩年級模式（國一＋國二）
+    if (allowedGrades.length === 2) {
+      if (secId === "listening") {
+        const wordsG1 = effectivePool.filter((q) => q.kind === "單字聽寫" && q.level === "國一");
+        const wordsG2 = effectivePool.filter((q) => q.kind === "單字聽寫" && q.level === "國二");
+        const sentG1 = effectivePool.filter((q) => q.kind === "短句聽寫" && q.level === "國一");
+        const sentG2 = effectivePool.filter((q) => q.kind === "短句聽寫" && q.level === "國二");
+        return [
+          ...pickAvoidingPrev(wordsG1, 2, prevSet),
+          ...pickAvoidingPrev(wordsG2, 1, prevSet),
+          ...pickAvoidingPrev(sentG1, 1, prevSet),
+          ...pickAvoidingPrev(sentG2, 1, prevSet)
+        ];
+      }
+      const picked = [
         ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國一"), 2, prevSet),
         ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國二"), 3, prevSet)
       ];
-    } else if (secId === "grammar_reading") {
-      // 純文法選擇題：國一 2 題 + 國二 3 題
-      picked = [
-        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國一"), 2, prevSet),
-        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國二"), 3, prevSet)
-      ];
-    } else if (secId === "listening") {
-      // 3 個單字 + 2 個短句（國一 3 / 國二 2）
+      return picked.sort((a, b) => (LEVEL_ORDER[a.level] || 1) - (LEVEL_ORDER[b.level] || 1));
+    }
+
+    // 累積三年級 / 會考總複習模式（國一＋國二＋國三，涵蓋 2,000 字與國三會考核心）
+    if (secId === "listening") {
       const wordsG1 = effectivePool.filter((q) => q.kind === "單字聽寫" && q.level === "國一");
       const wordsG2 = effectivePool.filter((q) => q.kind === "單字聽寫" && q.level === "國二");
-      const sentG1 = effectivePool.filter((q) => q.kind === "短句聽寫" && q.level === "國一");
+      const wordsG3 = effectivePool.filter((q) => q.kind === "單字聽寫" && q.level === "國三");
       const sentG2 = effectivePool.filter((q) => q.kind === "短句聽寫" && q.level === "國二");
-      picked = [
-        ...pickAvoidingPrev(wordsG1, 2, prevSet),
+      const sentG3 = effectivePool.filter((q) => q.kind === "短句聽寫" && q.level === "國三");
+      return [
+        ...pickAvoidingPrev(wordsG1, 1, prevSet),
         ...pickAvoidingPrev(wordsG2, 1, prevSet),
-        ...pickAvoidingPrev(sentG1, 1, prevSet),
-        ...pickAvoidingPrev(sentG2, 1, prevSet)
-      ];
-      return picked;
-    } else if (secId === "speaking") {
-      picked = [
-        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國一"), 3, prevSet),
-        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國二"), 2, prevSet)
+        ...pickAvoidingPrev(wordsG3, 1, prevSet),
+        ...pickAvoidingPrev(sentG2, 1, prevSet),
+        ...pickAvoidingPrev(sentG3, 1, prevSet)
       ];
     }
 
+    const picked = [
+      ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國一"), 1, prevSet),
+      ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國二"), 2, prevSet),
+      ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國三"), 2, prevSet)
+    ];
+    // 若特定主題缺少某年級題目，補齊至 5 題
+    if (picked.length < 5) {
+      const pickedIds = new Set(picked.map((p) => p.id));
+      const extras = pickAvoidingPrev(effectivePool.filter((q) => !pickedIds.has(q.id)), 5 - picked.length, prevSet);
+      picked.push(...extras);
+    }
     return picked.sort((a, b) => (LEVEL_ORDER[a.level] || 1) - (LEVEL_ORDER[b.level] || 1));
   }
 
@@ -782,7 +824,7 @@
     let bodyHtml = "";
     if (mode === "spell") {
       bodyHtml = `
-        <span class="q-tag">看中拼英 · 共 ${q.answer.length} 個字母${q.theme ? ` · ${escapeHtml(q.theme)}` : ""}</span>${renderLevelBadge(q.level)}
+        <span class="q-tag">看中拼英 · 共 ${q.answer.length} 個字母${q.theme ? ` · ${escapeHtml(q.theme)}` : ""}</span>${renderLevelBadge(q.level)}${renderCoreBadge(q)}
         <div class="vocab-prompt-box">
           <div class="vocab-chinese">${escapeHtml(q.chinese)}</div>
           <div class="vocab-meta">
@@ -811,7 +853,7 @@
       const choices = q._en2zhChoices;
       const correctChoice = choices.find((c) => c.isAnswer);
       bodyHtml = `
-        <span class="q-tag">看英選中 · 同主題干擾選項${q.theme ? ` · ${escapeHtml(q.theme)}` : ""}</span>${renderLevelBadge(q.level)}
+        <span class="q-tag">看英選中 · 同主題干擾選項${q.theme ? ` · ${escapeHtml(q.theme)}` : ""}</span>${renderLevelBadge(q.level)}${renderCoreBadge(q)}
         <div class="vocab-prompt-box">
           <div class="vocab-chinese" style="font-family:var(--font-en);">${escapeHtml(q.answer)}</div>
           <div class="vocab-meta">
@@ -847,7 +889,7 @@
       const choices = q._audio2enChoices;
       const correctChoice = choices.find((c) => c.isAnswer);
       bodyHtml = `
-        <span class="q-tag">🎧 聽音選字 · 聽發音選出正確英文單字${q.theme ? ` · ${escapeHtml(q.theme)}` : ""}</span>${renderLevelBadge(q.level)}
+        <span class="q-tag">🎧 聽音選字 · 聽發音選出正確英文單字${q.theme ? ` · ${escapeHtml(q.theme)}` : ""}</span>${renderLevelBadge(q.level)}${renderCoreBadge(q)}
         <div class="vocab-prompt-box">
           <div style="font-weight:800; color:#5c2740; margin-bottom:6px;">請聆聽英語發音，選出正確的英文單字</div>
           <div class="audio-controls" style="margin-top:6px;">
@@ -2713,19 +2755,45 @@
     renderAll();
   });
 
+  function syncGradeFilterUI() {
+    if (dom.gradeFilterSelect) dom.gradeFilterSelect.value = state.gradeFilter;
+    const showOnlyToggle = state.gradeFilter === "國二" || state.gradeFilter === "國三";
+    if (dom.gradeOnlyCurrentWrap) {
+      dom.gradeOnlyCurrentWrap.style.display = showOnlyToggle ? "inline-flex" : "none";
+    }
+    if (dom.gradeOnlyCurrentToggle) {
+      dom.gradeOnlyCurrentToggle.checked = Boolean(state.gradeOnlyCurrent);
+    }
+  }
+
+  function applyGradeFilterChange() {
+    stopRecordingCleanup();
+    state.results = {};
+    state.firstAttempts = {};
+    state.vocabHintShown = {};
+    state.clozeHintShown = {};
+    state.lastAutoSpokenVocabId = null;
+    initAllActiveQuestions(false);
+    Object.keys(state.indices).forEach((k) => (state.indices[k] = 0));
+    syncGradeFilterUI();
+    saveLearningStore();
+    renderAll();
+  }
+
   if (dom.gradeFilterSelect) {
     dom.gradeFilterSelect.addEventListener("change", () => {
-      stopRecordingCleanup();
       state.gradeFilter = dom.gradeFilterSelect.value;
-      state.results = {};
-      state.firstAttempts = {};
-      state.vocabHintShown = {};
-      state.clozeHintShown = {};
-      state.lastAutoSpokenVocabId = null;
-      initAllActiveQuestions(false);
-      Object.keys(state.indices).forEach((k) => (state.indices[k] = 0));
-      saveLearningStore();
-      renderAll();
+      if (state.gradeFilter === "國一" || state.gradeFilter === "會考總複習") {
+        state.gradeOnlyCurrent = false;
+      }
+      applyGradeFilterChange();
+    });
+  }
+
+  if (dom.gradeOnlyCurrentToggle) {
+    dom.gradeOnlyCurrentToggle.addEventListener("change", () => {
+      state.gradeOnlyCurrent = dom.gradeOnlyCurrentToggle.checked;
+      applyGradeFilterChange();
     });
   }
 
@@ -2813,7 +2881,7 @@
   }
 
   const restored = loadLearningStore();
-  if (dom.gradeFilterSelect) dom.gradeFilterSelect.value = state.gradeFilter;
+  syncGradeFilterUI();
   if (!restored) {
     initAllActiveQuestions(false);
     saveLearningStore();
