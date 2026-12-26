@@ -32,14 +32,23 @@
 
       <div class="header-actions">
         <div class="score-pill" id="overallScorePill" aria-live="polite">
-          🏆 得分：0 / 25
+          🏆 首次得分：0 / 25
         </div>
-        <button type="button" class="btn btn-outline btn-sm" id="openSummaryBtn">
-          📊 成績報告
+        <button type="button" class="btn btn-outline btn-sm" id="openWrongBookBtn" title="查看錯題本與今日間隔重複待複習">
+          📌 待複習 <span id="dueReviewCount">0</span>
         </button>
-        <button type="button" class="btn btn-outline btn-sm" id="openSettingsBtn">
+        <button type="button" class="btn btn-outline btn-sm" id="openSummaryBtn">
+          📊 報告
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="toggleFontBtn" title="切換字體放大" aria-pressed="false">
+          Aa
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="toggleContrastBtn" title="切換高對比無障礙模式" aria-pressed="false">
+          ◐
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="openSettingsBtn" title="教師／家長進階 Google AI 設定">
           <span class="api-status-dot" id="apiStatusDot" aria-hidden="true"></span>
-          ⚙️ Google AI 設定
+          ⚙️ AI
         </button>
       </div>
     </div>
@@ -50,7 +59,13 @@
     <section class="overall-progress-card" aria-label="整體學習進度">
       <div class="progress-meta">
         <span id="progressText">已完成 0 / 25 題（每個單元 5 題）</span>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <label for="gradeFilterSelect" style="position:absolute;left:-9999px;">選擇練習年級範圍</label>
+          <select id="gradeFilterSelect" class="compact-select" aria-label="練習年級範圍">
+            <option value="all">年級：國一＋國二</option>
+            <option value="國一">只練：國一</option>
+            <option value="國二">只練：國二</option>
+          </select>
           <button type="button" class="btn btn-primary btn-sm" id="refreshAllBtn">🎲 刷新全部題目</button>
           <button type="button" class="btn btn-outline btn-sm" id="resetAllBtn">🔄 全部重測</button>
         </div>
@@ -86,6 +101,10 @@
         </div>
       </footer>
     </section>
+
+    <footer class="app-footnote">
+      📚 教材對齊：十二年國教 108 課綱英語文附錄五參考字彙表與國中核心文法（美式 KK 音標）｜🔒 隱私說明：學習紀錄與錯題本僅儲存在本機瀏覽器（<code>localStorage</code>），不蒐集任何個人資料，換裝置前可透過「報告 → 匯出 CSV」備份。
+    </footer>
   </main>
 
   <!-- Google AI API Key 設定視窗 (Native Dialog) -->
@@ -136,7 +155,22 @@
     </div>
     <div class="modal-body" id="summaryBody" style="max-height: 70vh; overflow-y: auto;"></div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-outline" id="closeSummaryFooterBtn">繼續練習</button>
+      <button type="button" class="btn btn-outline btn-sm" id="exportCsvBtn">📥 匯出 CSV</button>
+      <button type="button" class="btn btn-outline btn-sm" id="printReportBtn">🖨️ 列印報告</button>
+      <button type="button" class="btn btn-primary btn-sm" id="closeSummaryFooterBtn">繼續練習</button>
+    </div>
+  </dialog>
+
+  <!-- 錯題本與間隔重複（SRS 1/3/7天）複習視窗 -->
+  <dialog class="modal" id="wrongBookDialog" aria-labelledby="wrongBookTitle" style="max-width: 680px;">
+    <div class="modal-header">
+      <h3 id="wrongBookTitle">📌 錯題本與間隔重複複習（1 / 3 / 7 天）</h3>
+      <button type="button" class="btn btn-outline btn-sm" id="closeWrongBookBtn" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-body" id="wrongBookBody" style="max-height: 70vh; overflow-y: auto;"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline btn-sm" id="clearWrongBookBtn">🗑️ 清空錯題本</button>
+      <button type="button" class="btn btn-primary btn-sm" id="closeWrongBookFooterBtn">關閉</button>
     </div>
   </dialog>
 

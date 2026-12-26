@@ -913,6 +913,169 @@ input:focus-visible,
   display: block;
 }
 
+/* 年級篩選下拉與空白提醒 */
+.compact-select {
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-main);
+  background: #fff;
+  border: 1.5px solid #f3c4d7;
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.input-inline-notice {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #b45309;
+  background: #fff3bf;
+  border: 1.5px solid #ffd43b;
+  border-radius: 10px;
+  padding: 6px 12px;
+  margin-bottom: 8px;
+  display: none;
+}
+
+.input-inline-notice.visible {
+  display: block;
+}
+
+.app-footnote {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  padding: 6px 10px;
+}
+
+.diagnostic-pill {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  background: #fff3bf;
+  color: #9c6500;
+  border: 1px solid #ffe066;
+}
+
+.alt-accepted-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: #d3f9d8;
+  color: #2b8a3e;
+}
+
+.srs-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  margin-left: 6px;
+}
+
+.srs-tag.due {
+  background: #ffe3e3;
+  color: #c92a2a;
+}
+
+.srs-tag.scheduled {
+  background: #e7f5ff;
+  color: #1971c2;
+}
+
+.srs-tag.corrected {
+  background: #d3f9d8;
+  color: #2b8a3e;
+}
+
+/* 無障礙模式：字體放大 & WCAG AA 高對比 */
+body.large-font {
+  font-size: 18px;
+}
+
+body.large-font .vocab-chinese {
+  font-size: 1.7rem;
+}
+
+body.large-font .cloze-en,
+body.large-font .mcq-question {
+  font-size: 1.32rem;
+}
+
+body.large-font .option-btn,
+body.large-font .explanation-box {
+  font-size: 1.08rem;
+}
+
+body.high-contrast {
+  --bg-page: #ffffff;
+  --bg-card: #ffffff;
+  --text-main: #111111;
+  --text-muted: #222222;
+  --border-color: #111111;
+  --primary: #003a9b;
+  --primary-hover: #002766;
+  background: #f5f5f5 !important;
+}
+
+body.high-contrast .app-header,
+body.high-contrast .overall-progress-card,
+body.high-contrast .quiz-stage,
+body.high-contrast .tab-btn,
+body.high-contrast .vocab-prompt-box,
+body.high-contrast .cloze-sentence-box,
+body.high-contrast .audio-panel,
+body.high-contrast .speaking-card {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  color: #111111 !important;
+  box-shadow: none !important;
+}
+
+body.high-contrast .tab-btn.active {
+  background: #fff3bf !important;
+  border: 3px solid #000000 !important;
+}
+
+body.high-contrast .btn-primary {
+  background: #003a9b !important;
+  color: #ffffff !important;
+}
+
+body.high-contrast .btn-outline {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: 2px solid #111111 !important;
+}
+
+@media print {
+  .app-header,
+  .overall-progress-card,
+  .section-tabs,
+  .quiz-stage,
+  .app-footnote,
+  .modal-footer {
+    display: none !important;
+  }
+  dialog.modal {
+    position: static;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
+
 /* Listening Panel */
 .audio-panel {
   background: linear-gradient(135deg, #fff0f6 0%, #fff9db 100%);

@@ -4,7 +4,7 @@
  *       Google Gemini API / WebSocket 請求不經快取直接連線
  */
 
-const CACHE_NAME = "jh-english-sim-v1";
+const CACHE_NAME = "jh-english-sim-v2";
 const APP_SHELL = [
   "./",
   "./index.html",

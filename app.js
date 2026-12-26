@@ -9,6 +9,8 @@
   const STORAGE_KEY_API = "jh_english_gemini_api_key";
   const STORAGE_KEY_MODEL = "jh_english_gemini_model";
   const STORAGE_KEY_INPUT_MODE = "jh_english_input_mode";
+  const STORAGE_KEY_STORE = "jh_english_learning_store_v1";
+  const STORAGE_KEY_PREFS = "jh_english_ui_prefs_v1";
 
   const state = {
     sectionId: "vocab",
@@ -19,16 +21,20 @@
       listening: 0,
       speaking: 0
     },
-    results: {}, // { [qId]: { isCorrect, userAnswer, correctAnswer, explanation, aiScore?, heardText?, tips?, audioUrl?, handwritingImage? } }
+    results: {}, // 目前顯示結果（重練時會更新畫面，但不覆寫首次成績）
+    firstAttempts: {}, // { [qId]: { isCorrect, userAnswer, userAnswerDisplay, correctAnswer, explanation, usedHint, timestamp } }
+    wrongBook: {}, // 間隔重複錯題本 { [qId]: { id, sectionId, prompt, correctAnswer, explanation, intervalDays, nextDue, streak, wrongCount, corrected, lastResult } }
     activeQuestions: {}, // 目前抽出的 5 大單元各 5 題（共 25 題，可隨時刷新）
+    gradeFilter: "all", // "all" | "國一" | "國二"
     vocabHintShown: {},
+    clozeHintShown: {},
     passageZhShown: {},
     lastAutoSpokenVocabId: null,
     pendingAutoSpeak: null, // { text, rate } 當瀏覽器阻擋首次自動播放時，於首次點擊或聚焦輸入框立即補播
     inputMode: localStorage.getItem(STORAGE_KEY_INPUT_MODE) || "keyboard", // "keyboard" | "handwriting"
     isCheckingHandwriting: false,
     apiKey: localStorage.getItem(STORAGE_KEY_API) || "",
-    model: localStorage.getItem(STORAGE_KEY_MODEL) || "gemini-4-hydrogen",
+    model: localStorage.getItem(STORAGE_KEY_MODEL) || "gemini-3.5-flash-lite",
 
     // Gemini Live API (gemini-3.8-live) 即時語音連線狀態（第 5 關）
     liveStatus: "idle", // "idle" | "connecting" | "listening" | "speaking"
@@ -67,6 +73,18 @@
     refreshAllBtn: document.getElementById("refreshAllBtn"),
     refreshSectionBtn: document.getElementById("refreshSectionBtn"),
     resetAllBtn: document.getElementById("resetAllBtn"),
+    gradeFilterSelect: document.getElementById("gradeFilterSelect"),
+    openWrongBookBtn: document.getElementById("openWrongBookBtn"),
+    dueReviewCount: document.getElementById("dueReviewCount"),
+    wrongBookDialog: document.getElementById("wrongBookDialog"),
+    wrongBookBody: document.getElementById("wrongBookBody"),
+    closeWrongBookBtn: document.getElementById("closeWrongBookBtn"),
+    closeWrongBookFooterBtn: document.getElementById("closeWrongBookFooterBtn"),
+    clearWrongBookBtn: document.getElementById("clearWrongBookBtn"),
+    toggleFontBtn: document.getElementById("toggleFontBtn"),
+    toggleContrastBtn: document.getElementById("toggleContrastBtn"),
+    exportCsvBtn: document.getElementById("exportCsvBtn"),
+    printReportBtn: document.getElementById("printReportBtn"),
     openSettingsBtn: document.getElementById("openSettingsBtn"),
     apiStatusDot: document.getElementById("apiStatusDot"),
     settingsDialog: document.getElementById("settingsDialog"),
@@ -110,6 +128,224 @@
       .replace(/[.?!,]+$/g, "");
   }
 
+  /**
+   * 拼字錯誤模式診斷（依專家規格 P1-3：指出少字母、多字母、相鄰顛倒或母音差異）
+   */
+  function diagnoseSpellingError(userRaw, targetRaw) {
+    const u = normalizeText(userRaw);
+    const t = normalizeText(targetRaw);
+    if (!u || !t || u === t || u.includes(" ") || t.includes(" ")) return "";
+
+    // 1. 少寫 1 個字母
+    if (u.length === t.length - 1) {
+      for (let i = 0; i < t.length; i++) {
+        if (t.slice(0, i) + t.slice(i + 1) === u) {
+          return `拼字診斷：少寫了一個字母「${t[i]}」喔！`;
+        }
+      }
+    }
+    // 2. 多寫 1 個字母
+    if (u.length === t.length + 1) {
+      for (let i = 0; i < u.length; i++) {
+        if (u.slice(0, i) + u.slice(i + 1) === t) {
+          return `拼字診斷：多寫了一個字母「${u[i]}」喔！`;
+        }
+      }
+    }
+    // 3. 相鄰兩字母順序顛倒（如 freind -> friend）
+    if (u.length === t.length) {
+      for (let i = 0; i < u.length - 1; i++) {
+        const swapped = u.slice(0, i) + u[i + 1] + u[i] + u.slice(i + 2);
+        if (swapped === t) {
+          return `拼字診斷：字母「${u[i]}」和「${u[i + 1]}」的順序顛倒了！`;
+        }
+      }
+      // 4. 單一字母誤寫（特別標出母音差異）
+      const diffs = [];
+      for (let i = 0; i < u.length; i++) {
+        if (u[i] !== t[i]) diffs.push({ u: u[i], t: t[i] });
+      }
+      if (diffs.length === 1) {
+        const vowels = new Set(["a", "e", "i", "o", "u"]);
+        if (vowels.has(diffs[0].u) && vowels.has(diffs[0].t)) {
+          return `拼字診斷：母音拼寫有誤，把「${diffs[0].u}」改成「${diffs[0].t}」就對了！`;
+        }
+        return `拼字診斷：其中一個字母寫錯了，應把「${diffs[0].u}」改成「${diffs[0].t}」。`;
+      }
+    }
+    if (u.length !== t.length) {
+      return `拼字診斷：字數不太一樣（你寫了 ${u.length} 個字母，正確為 ${t.length} 個字母）。`;
+    }
+    return "拼字診斷：請對照正確答案再仔細核對每個字母與母音拼法喔！";
+  }
+
+  /**
+   * 語音／麥克風錯誤訊息全面中文化並附排除步驟（依專家規格 P2-3）
+   */
+  function formatSpeechErrorZh(errorCode) {
+    const map = {
+      "not-allowed":
+        "麥克風未授權（not-allowed）。排除步驟：請點瀏覽器網址列左側的「鎖頭／設定」圖示 → 允許此網站使用麥克風 → 重新整理頁面；或先改用「聽音拼寫」練習。",
+      "service-not-allowed":
+        "瀏覽器不允許在此環境使用語音辨識（service-not-allowed）。建議改用 Chrome／Safari 開啟，或先練習其他單元。",
+      "no-speech":
+        "沒有偵測到你的聲音（no-speech）。請靠近麥克風、稍微放大音量再試一次！",
+      "audio-capture":
+        "找不到可用的麥克風設備（audio-capture）。請檢查耳機麥克風是否插好，或裝置權限是否開啟。",
+      network:
+        "網路連線不穩導致語音辨識失敗（network）。請確認 Wi-Fi／行動網路正常後再重試。",
+      aborted: "語音辨識已中止（aborted），如需重新練習請再點一次按鈕。"
+    };
+    return map[errorCode] || `語音辨識發生暫時異常（${errorCode || "unknown"}），請檢查麥克風權限與網路後再試一次。`;
+  }
+
+  function getTodayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function addDaysStr(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function saveLearningStore() {
+    try {
+      const compactResults = {};
+      Object.keys(state.results).forEach((k) => {
+        const r = state.results[k];
+        if (!r) return;
+        const { audioUrl, handwritingImage, ...rest } = r;
+        compactResults[k] = rest;
+      });
+      const activeIds = {};
+      DATA.sections.forEach((s) => {
+        activeIds[s.id] = (state.activeQuestions[s.id] || []).map((q) => q.id);
+      });
+      localStorage.setItem(
+        STORAGE_KEY_STORE,
+        JSON.stringify({
+          firstAttempts: state.firstAttempts,
+          wrongBook: state.wrongBook,
+          results: compactResults,
+          activeIds,
+          gradeFilter: state.gradeFilter
+        })
+      );
+    } catch (err) {
+      console.warn("Unable to persist learning store:", err);
+    }
+  }
+
+  function loadLearningStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_STORE);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (parsed.firstAttempts) state.firstAttempts = parsed.firstAttempts;
+      if (parsed.wrongBook) state.wrongBook = parsed.wrongBook;
+      if (parsed.results) state.results = parsed.results;
+      if (parsed.gradeFilter) state.gradeFilter = parsed.gradeFilter;
+
+      if (parsed.activeIds) {
+        let valid = true;
+        DATA.sections.forEach((s) => {
+          const ids = parsed.activeIds[s.id];
+          if (!Array.isArray(ids) || ids.length === 0) {
+            valid = false;
+            return;
+          }
+          const byId = new Map((DATA[s.id] || []).map((q) => [q.id, q]));
+          const restored = ids.map((id) => byId.get(id)).filter(Boolean);
+          if (restored.length < 5) valid = false;
+          else state.activeQuestions[s.id] = restored;
+        });
+        return valid;
+      }
+    } catch (err) {
+      console.warn("Failed to load learning store:", err);
+    }
+    return false;
+  }
+
+  function getQuestionPromptSummary(sectionId, q) {
+    if (sectionId === "vocab") return `${q.chinese}（${q.pos}）`;
+    if (sectionId === "cloze") return `${q.before}____${q.after}`;
+    if (sectionId === "grammar_reading") return q.question;
+    if (sectionId === "listening") return `${q.kind}：${q.chinese}`;
+    if (sectionId === "speaking") return q.sentence;
+    return q.id;
+  }
+
+  /**
+   * 誠實測量（P0-3）：永久保存「首次作答」不被重練覆寫，並同步維護 SRS 錯題本（1 / 3 / 7 天）
+   */
+  function commitQuestionResult(sectionId, q, evalRes) {
+    const usedHint = Boolean(state.vocabHintShown[q.id] || state.clozeHintShown[q.id]);
+    const isRetry = Boolean(state.firstAttempts[q.id]);
+
+    if (!isRetry) {
+      state.firstAttempts[q.id] = {
+        isCorrect: Boolean(evalRes.isCorrect),
+        userAnswer: evalRes.userAnswer,
+        userAnswerDisplay: evalRes.userAnswerDisplay || evalRes.userAnswer,
+        correctAnswer: evalRes.correctAnswer,
+        explanation: evalRes.explanation,
+        usedHint,
+        timestamp: Date.now()
+      };
+    }
+
+    // 維護錯題本與間隔重複排程（1天 → 3天 → 7天）
+    const existingWrong = state.wrongBook[q.id];
+    if (!evalRes.isCorrect || (!isRetry && usedHint)) {
+      state.wrongBook[q.id] = {
+        id: q.id,
+        sectionId,
+        prompt: getQuestionPromptSummary(sectionId, q),
+        correctAnswer: evalRes.correctAnswer,
+        explanation: evalRes.explanation,
+        intervalDays: 1,
+        nextDue: addDaysStr(1),
+        streak: 0,
+        wrongCount: (existingWrong?.wrongCount || 0) + (!evalRes.isCorrect ? 1 : 0),
+        corrected: false,
+        lastResult: evalRes.isCorrect ? "used_hint" : "wrong"
+      };
+    } else if (existingWrong && evalRes.isCorrect) {
+      const nextStreak = (existingWrong.streak || 0) + 1;
+      const nextInterval = existingWrong.intervalDays <= 1 ? 3 : 7;
+      state.wrongBook[q.id] = {
+        ...existingWrong,
+        streak: nextStreak,
+        intervalDays: nextInterval,
+        nextDue: addDaysStr(nextInterval),
+        corrected: true,
+        lastResult: "corrected"
+      };
+    }
+
+    evalRes.isRetry = isRetry;
+    evalRes.usedHint = usedHint;
+    state.results[q.id] = evalRes;
+    saveLearningStore();
+  }
+
+  function updateWrongBookBadge() {
+    if (!dom.dueReviewCount) return;
+    const today = getTodayStr();
+    const entries = Object.values(state.wrongBook);
+    const dueCount = entries.filter((item) => !item.corrected || item.nextDue <= today).length;
+    dom.dueReviewCount.textContent = String(dueCount);
+  }
+
   function shuffleArray(arr) {
     const copy = arr.slice();
     for (let i = copy.length - 1; i > 0; i--) {
@@ -131,32 +367,47 @@
    * 依單元從 90 題 108 課綱題庫抽選 5 題，確保全系統平均分布於 國一 (13題) 與 國二 (12題)
    */
   function buildSectionQuestions(secId, prevList = []) {
-    const pool = DATA[secId] || [];
+    const rawPool = DATA[secId] || [];
+    const pool =
+      state.gradeFilter === "all"
+        ? rawPool
+        : rawPool.filter((q) => q.level === state.gradeFilter);
+    const effectivePool = pool.length >= 5 ? pool : rawPool;
     const prevSet = new Set(prevList.map((q) => q.id));
     let picked = [];
 
+    if (state.gradeFilter !== "all") {
+      if (secId === "listening") {
+        const words = effectivePool.filter((q) => q.kind === "單字聽寫");
+        const sents = effectivePool.filter((q) => q.kind === "短句聽寫");
+        picked = [...pickAvoidingPrev(words, 3, prevSet), ...pickAvoidingPrev(sents, 2, prevSet)];
+        return picked;
+      }
+      return pickAvoidingPrev(effectivePool, 5, prevSet);
+    }
+
     if (secId === "vocab") {
       picked = [
-        ...pickAvoidingPrev(pool.filter((q) => q.level === "國一"), 3, prevSet),
-        ...pickAvoidingPrev(pool.filter((q) => q.level === "國二"), 2, prevSet)
+        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國一"), 3, prevSet),
+        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國二"), 2, prevSet)
       ];
     } else if (secId === "cloze") {
       picked = [
-        ...pickAvoidingPrev(pool.filter((q) => q.level === "國一"), 2, prevSet),
-        ...pickAvoidingPrev(pool.filter((q) => q.level === "國二"), 3, prevSet)
+        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國一"), 2, prevSet),
+        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國二"), 3, prevSet)
       ];
     } else if (secId === "grammar_reading") {
       // 純文法選擇題：國一 2 題 + 國二 3 題
       picked = [
-        ...pickAvoidingPrev(pool.filter((q) => q.level === "國一"), 2, prevSet),
-        ...pickAvoidingPrev(pool.filter((q) => q.level === "國二"), 3, prevSet)
+        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國一"), 2, prevSet),
+        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國二"), 3, prevSet)
       ];
     } else if (secId === "listening") {
       // 3 個單字 + 2 個短句（國一 3 / 國二 2）
-      const wordsG1 = pool.filter((q) => q.kind === "單字聽寫" && q.level === "國一");
-      const wordsG2 = pool.filter((q) => q.kind === "單字聽寫" && q.level === "國二");
-      const sentG1 = pool.filter((q) => q.kind === "短句聽寫" && q.level === "國一");
-      const sentG2 = pool.filter((q) => q.kind === "短句聽寫" && q.level === "國二");
+      const wordsG1 = effectivePool.filter((q) => q.kind === "單字聽寫" && q.level === "國一");
+      const wordsG2 = effectivePool.filter((q) => q.kind === "單字聽寫" && q.level === "國二");
+      const sentG1 = effectivePool.filter((q) => q.kind === "短句聽寫" && q.level === "國一");
+      const sentG2 = effectivePool.filter((q) => q.kind === "短句聽寫" && q.level === "國二");
       picked = [
         ...pickAvoidingPrev(wordsG1, 2, prevSet),
         ...pickAvoidingPrev(wordsG2, 1, prevSet),
@@ -166,8 +417,8 @@
       return picked;
     } else if (secId === "speaking") {
       picked = [
-        ...pickAvoidingPrev(pool.filter((q) => q.level === "國一"), 3, prevSet),
-        ...pickAvoidingPrev(pool.filter((q) => q.level === "國二"), 2, prevSet)
+        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國一"), 3, prevSet),
+        ...pickAvoidingPrev(effectivePool.filter((q) => q.level === "國二"), 2, prevSet)
       ];
     }
 
@@ -285,27 +536,29 @@
     const allIds = DATA.sections.flatMap((s) => (state.activeQuestions[s.id] || []).map((q) => q.id));
     const total = allIds.length;
     let answered = 0;
-    let correct = 0;
+    let firstCorrect = 0;
 
     allIds.forEach((id) => {
-      if (state.results[id]) {
+      const fa = state.firstAttempts[id] || state.results[id];
+      if (fa) {
         answered++;
-        if (state.results[id].isCorrect) correct++;
+        if (fa.isCorrect) firstCorrect++;
       }
     });
 
-    dom.overallScorePill.textContent = `🏆 得分：${correct} / ${total}`;
-    dom.progressText.textContent = `已完成 ${answered} / ${total} 題（答對 ${correct} 題，每個單元 5 題）`;
+    dom.overallScorePill.textContent = `🏆 首次得分：${firstCorrect} / ${total}`;
+    dom.progressText.textContent = `已完成 ${answered} / ${total} 題（首次答對 ${firstCorrect} 題，重練不洗分）`;
     dom.progressBar.setAttribute("aria-valuenow", String(answered));
     dom.progressFill.style.width = `${Math.round((answered / total) * 100)}%`;
+    updateWrongBookBadge();
   }
 
   function renderTabs() {
     dom.sectionTabs.innerHTML = DATA.sections
       .map((sec) => {
         const qs = state.activeQuestions[sec.id] || [];
-        const doneCount = qs.filter((q) => state.results[q.id]).length;
-        const rightCount = qs.filter((q) => state.results[q.id]?.isCorrect).length;
+        const doneCount = qs.filter((q) => state.firstAttempts[q.id] || state.results[q.id]).length;
+        const rightCount = qs.filter((q) => (state.firstAttempts[q.id] || state.results[q.id])?.isCorrect).length;
         const isActive = sec.id === state.sectionId;
         const isCompleted = doneCount === qs.length;
 
@@ -460,10 +713,12 @@
 
     bindTextFormHandlers(q, (val) => {
       const isCorrect = normalizeText(val) === normalizeText(q.answer);
+      const diagnostic = isCorrect ? "" : diagnoseSpellingError(val, q.answer);
       return {
         isCorrect,
         userAnswer: val,
         correctAnswer: q.answer,
+        diagnostic,
         explanation: `${q.explanation}<br><strong>例句：</strong>${escapeHtml(q.example)}（${escapeHtml(q.exampleZh)}）`,
         speakText: q.answer
       };
@@ -480,6 +735,7 @@
 
   // --- Section 2: 句子填填看 ---
   function renderClozeQuestion(q, existing) {
+    const hintOn = Boolean(state.clozeHintShown[q.id]);
     const blankDisplay = existing
       ? escapeHtml(existing.isCorrect ? existing.userAnswer : q.answer)
       : "________";
@@ -491,14 +747,16 @@
           ${escapeHtml(q.before)}<span class="inline-blank">${blankDisplay}</span>${escapeHtml(q.after)}
         </p>
         <p class="cloze-zh">中文意思：${escapeHtml(q.chinese)}</p>
-        <span class="cloze-hint">💡 ${escapeHtml(q.hint)}</span>
+        ${hintOn ? `<span class="cloze-hint">💡 ${escapeHtml(q.hint)}</span>` : ""}
       </div>
 
       ${renderTextOrHandwritingInput({
         existing,
         placeholder: "請輸入空格中應填入的英文單字...",
         ariaLabel: "請填入空格單字",
-        extraBtnHtml: "",
+        extraBtnHtml: !existing
+          ? `<button type="button" class="btn btn-outline btn-sm" id="toggleClozeHintBtn">💡 ${hintOn ? "隱藏提示" : "顯示提示"}</button>`
+          : "",
         tallCanvas: false,
         kindLabel: "空格單字"
       })}
@@ -506,16 +764,29 @@
 
     bindTextFormHandlers(q, (val) => {
       const norm = normalizeText(val);
-      const isCorrect = q.accepted.some((acc) => normalizeText(acc) === norm);
+      const exactMatch = q.accepted.some((acc) => normalizeText(acc) === norm);
+      const altMatch = !exactMatch && Array.isArray(q.altAccepted) && q.altAccepted.some((acc) => normalizeText(acc) === norm);
+      const isCorrect = exactMatch || altMatch;
+      const diagnostic = isCorrect ? "" : diagnoseSpellingError(val, q.answer);
       const fullSentence = `${q.before}${q.answer}${q.after}`;
       return {
         isCorrect,
+        isAltAnswer: altMatch,
         userAnswer: val,
         correctAnswer: q.answer,
+        diagnostic,
         explanation: `${q.explanation}<br><strong>完整句子：</strong>${escapeHtml(fullSentence)}`,
         speakText: fullSentence
       };
     });
+
+    const clozeHintBtn = document.getElementById("toggleClozeHintBtn");
+    if (clozeHintBtn) {
+      clozeHintBtn.addEventListener("click", () => {
+        state.clozeHintShown[q.id] = !state.clozeHintShown[q.id];
+        renderStage();
+      });
+    }
   }
 
   // --- Section 3: 文法選擇題 + 時事短文閱讀選擇題 ---
@@ -599,7 +870,7 @@
         const correctOpt = q.options.find((o) => o.label === q.answer);
         const isCorrect = chosen === q.answer;
 
-        state.results[q.id] = {
+        commitQuestionResult(state.sectionId, q, {
           isCorrect,
           userAnswer: chosen,
           userAnswerDisplay: `(${chosen}) ${chosenOpt.text}`,
@@ -608,7 +879,7 @@
           speakText: q.question.includes("______")
             ? q.question.replace("______", correctOpt.text)
             : correctOpt.text
-        };
+        });
         renderAll();
       });
     });
@@ -652,10 +923,12 @@
     bindTextFormHandlers(q, (val) => {
       const norm = normalizeText(val);
       const isCorrect = q.accepted.some((acc) => normalizeText(acc) === norm);
+      const diagnostic = isCorrect ? "" : diagnoseSpellingError(val, q.answer);
       return {
         isCorrect,
         userAnswer: val,
         correctAnswer: q.answer,
+        diagnostic,
         explanation: `<strong>中文意思：</strong>${escapeHtml(q.chinese)}（${escapeHtml(q.phonetic)}）<br>${q.explanation}`,
         speakText: q.audioText
       };
@@ -698,8 +971,11 @@
 
           ${
             !isLive && !isConnecting
-              ? `<button type="button" class="btn btn-primary" id="startLiveBtn" ${state.isEvaluating ? "disabled" : ""}>
-                   🎙️ 開啟 AI 即時口說評分（免錄音）
+              ? `<button type="button" class="btn btn-success" id="webSpeechFallbackBtn" ${state.isEvaluating ? "disabled" : ""}>
+                   ${state.isEvaluating ? "🎤 聆聽辨識中..." : "🎤 免金鑰語音比對（學生直接可用）"}
+                 </button>
+                 <button type="button" class="btn btn-primary" id="startLiveBtn" ${state.isEvaluating ? "disabled" : ""}>
+                   🎙️ AI 即時口說評分（Gemini Live）
                  </button>`
               : isConnecting
                 ? `<button type="button" class="btn btn-primary" disabled>⏳ 正在連線 Gemini Live...</button>`
@@ -710,14 +986,9 @@
                      🔇 結束即時語音連線
                    </button>`
           }
-
-          ${
-            !hasKey && !isLive && !isConnecting
-              ? `<button type="button" class="btn btn-success" id="webSpeechFallbackBtn" ${state.isEvaluating ? "disabled" : ""}>
-                   🎤 免金鑰語音辨識試用
-                 </button>`
-              : ""
-          }
+        </div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:6px;">
+          🔒 語音隱私說明：麥克風僅供即時發音比對與本機回放，不蒐集個資亦不永久留存；未設定 API 金鑰時可直接點綠色「免金鑰語音比對」按鈕練習。
         </div>
 
         <div class="mic-meter-wrap ${isLive ? "visible" : ""}" id="micMeterWrap">
@@ -808,6 +1079,7 @@
     if (!isHW) {
       return `
         ${modeBar}
+        <div class="input-inline-notice" id="inputInlineNotice" role="alert"></div>
         <form class="answer-form" id="textAnswerForm" autocomplete="off">
           <label for="answerInput" style="position:absolute;left:-9999px;">${escapeHtml(ariaLabel)}</label>
           <input
@@ -824,6 +1096,7 @@
 
     return `
       ${modeBar}
+      <div class="input-inline-notice" id="inputInlineNotice" role="alert"></div>
       <div class="handwriting-wrap" id="handwritingWrap">
         <div class="handwriting-canvas-box ${tallCanvas ? "tall" : ""}">
           <canvas id="handwritingCanvas" class="handwriting-canvas" aria-label="英文手寫輸入畫布"></canvas>
@@ -869,11 +1142,17 @@
         e.preventDefault();
         if (state.results[q.id]) return;
         const val = input.value.trim();
+        const notice = document.getElementById("inputInlineNotice");
         if (!val) {
+          if (notice) {
+            notice.textContent = "💡 還沒有輸入答案喔！請輸入英文後再送出檢查（空白送出不計分）。";
+            notice.classList.add("visible");
+          }
           input.focus();
           return;
         }
-        state.results[q.id] = evaluator(val);
+        if (notice) notice.classList.remove("visible");
+        commitQuestionResult(state.sectionId, q, evaluator(val));
         renderAll();
       });
     }
@@ -1114,7 +1393,7 @@
         const evalRes = evaluator(text);
         evalRes.handwritingImage = dataUrl;
         evalRes.userAnswerDisplay = `${text}（⚡ ${elapsedSec}s 手寫辨識）`;
-        state.results[q.id] = evalRes;
+        commitQuestionResult(state.sectionId, q, evalRes);
         state.isCheckingHandwriting = false;
         renderAll();
       } catch (err) {
@@ -1236,6 +1515,8 @@
         <div class="feedback-header">
           <div class="feedback-title">
             ${res.isCorrect ? "✅ 太棒了！答對了！" : "❌ 答錯囉！立即訂正"}
+            ${res.isAltAnswer ? `<span class="alt-accepted-pill">✨ 也可以這樣說！</span>` : ""}
+            ${res.isRetry ? `<span class="srs-tag corrected">重練訂正（首次成績已保留）</span>` : ""}
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             ${
@@ -1260,6 +1541,7 @@
                 : ""
           }
           <div><strong>正確答案：</strong><span class="ans-correct">${escapeHtml(res.correctAnswer)}</span></div>
+          ${res.diagnostic ? `<div class="diagnostic-pill">🔎 ${escapeHtml(res.diagnostic)}</div>` : ""}
           ${
             res.handwritingImage
               ? `<div><strong>你的手寫字跡：</strong><img class="handwriting-preview-img" src="${res.handwritingImage}" alt="學生手寫英文作答紀錄" /></div>`
@@ -1539,7 +1821,7 @@
             const playbackUrl = buildWavUrlFromInt16Chunks(state.liveRecordedPcmChunks, 16000);
             state.liveRecordedPcmChunks = [];
             state.liveTurnScored = true;
-            state.results[q.id] = {
+            commitQuestionResult("speaking", q, {
               isCorrect: Boolean(args.is_correct),
               userAnswer: args.heard_text || state.liveUserTranscript || "（即時語音）",
               heardText: args.heard_text || state.liveUserTranscript || "",
@@ -1549,7 +1831,7 @@
               tips: args.pronunciation_tips || "",
               speakText: q.sentence,
               audioUrl: playbackUrl
-            };
+            });
             updateOverallProgress();
             renderTabs();
             renderQuestionDots();
@@ -1626,7 +1908,7 @@
         state.liveRecordedPcmChunks = [];
         state.liveTurnScored = true;
 
-        state.results[q.id] = {
+        commitQuestionResult("speaking", q, {
           isCorrect,
           userAnswer: heard || "（即時語音）",
           heardText: heard || "（已完成語音辨識）",
@@ -1636,7 +1918,7 @@
           tips: q.focusTip,
           speakText: q.sentence,
           audioUrl: playbackUrl
-        };
+        });
         updateOverallProgress();
         renderTabs();
         renderQuestionDots();
@@ -1886,25 +2168,25 @@
       const score = Math.round((matched / targetWords.length) * 100);
       const isCorrect = score >= 75;
 
-      state.results[q.id] = {
+      commitQuestionResult(state.sectionId, q, {
         isCorrect,
         userAnswer: transcript,
         heardText: transcript,
         correctAnswer: q.sentence,
         aiScore: score,
         explanation: isCorrect
-          ? `（免金鑰語音辨識模式）你的句子辨識準確度達 ${score}%，很棒！若想獲得更細緻的母音/子音與語調評分，歡迎在右上角填入 Google AI API Key。<br><br><strong>課本重點：</strong>${escapeHtml(q.explanation)}`
+          ? `（免金鑰語音辨識模式）你的句子辨識準確度達 ${score}%，很棒！<br><br><strong>課本重點：</strong>${escapeHtml(q.explanation)}`
           : `（免金鑰語音辨識模式）系統辨識準確度為 ${score}%，以下單字可能唸得不夠清楚或漏唸：<strong>${escapeHtml(missing.join(", "))}</strong>。<br><br><strong>課本重點：</strong>${escapeHtml(q.explanation)}`,
         tips: q.focusTip,
         speakText: q.sentence
-      };
+      });
       state.isEvaluating = false;
       renderAll();
     };
 
     rec.onerror = (event) => {
       state.isEvaluating = false;
-      alert(`語音辨識發生錯誤：${event.error}。請確認麥克風權限並重試。`);
+      alert(formatSpeechErrorZh(event.error));
       renderStage();
     };
 
@@ -1930,29 +2212,40 @@
 
   function openSummaryDialog() {
     const allItems = [];
-    let totalCorrect = 0;
+    let totalFirstCorrect = 0;
     let totalAnswered = 0;
+    let totalUsedHint = 0;
+    let totalCorrectedOnRetry = 0;
 
     const tilesHtml = DATA.sections
       .map((sec) => {
         const qs = state.activeQuestions[sec.id] || [];
-        const secRight = qs.filter((q) => state.results[q.id]?.isCorrect).length;
-        const secDone = qs.filter((q) => state.results[q.id]).length;
-        totalCorrect += secRight;
-        totalAnswered += secDone;
+        let secFirstRight = 0;
+        let secDone = 0;
 
         qs.forEach((q, idx) => {
-          const r = state.results[q.id];
-          if (r && !r.isCorrect) {
-            allItems.push({ sec, num: idx + 1, q, r });
+          const fa = state.firstAttempts[q.id] || state.results[q.id];
+          const cur = state.results[q.id];
+          if (fa) {
+            secDone++;
+            totalAnswered++;
+            if (fa.usedHint) totalUsedHint++;
+            if (fa.isCorrect) {
+              secFirstRight++;
+              totalFirstCorrect++;
+            } else {
+              const corrected = Boolean(cur && cur.isCorrect);
+              if (corrected) totalCorrectedOnRetry++;
+              allItems.push({ sec, num: idx + 1, q, fa, corrected });
+            }
           }
         });
 
         return `
           <div class="summary-tile">
             <div style="font-size:0.85rem; color:var(--text-muted);">${sec.icon} ${escapeHtml(sec.title)}</div>
-            <div class="tile-score">${secRight} / ${qs.length}</div>
-            <div style="font-size:0.78rem; color:var(--text-muted);">已作答 ${secDone} 題</div>
+            <div class="tile-score">${secFirstRight} / ${qs.length}</div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">首次答對（已做 ${secDone} 題）</div>
           </div>
         `;
       })
@@ -1961,24 +2254,25 @@
     const wrongHtml =
       allItems.length === 0
         ? `<p style="color:#087f5b; font-weight:700; background:var(--accent-light); padding:14px; border-radius:10px;">
-             ${totalAnswered === 0 ? "目前尚未開始作答，快去挑戰五大單元吧！" : "🎉 太厲害了！目前沒有任何錯題喔！"}
+             ${totalAnswered === 0 ? "目前尚未開始作答，快去挑戰五大單元吧！" : "🎉 太厲害了！本回合首次作答零錯題！"}
            </p>`
         : `
-          <h4 style="margin:18px 0 8px;">📌 錯題立即複習（共 ${allItems.length} 題）</h4>
+          <h4 style="margin:18px 0 8px;">📌 本回首次錯題清單（共 ${allItems.length} 題，重練不刪除）</h4>
           <div class="wrong-review-list">
             ${allItems
               .map(
-                ({ sec, num, r }) => `
+                ({ sec, num, fa, corrected }) => `
               <div class="wrong-item">
                 <div style="font-weight:800; color:#c92a2a; margin-bottom:4px;">
                   ${sec.icon} ${escapeHtml(sec.title)} 第 ${num} 題
+                  ${corrected ? `<span class="srs-tag corrected">✅ 已訂正</span>` : `<span class="srs-tag due">待訂正</span>`}
                 </div>
                 <div style="font-size:0.9rem; margin-bottom:4px;">
-                  <strong>你的作答：</strong><span class="ans-user">${escapeHtml(r.userAnswerDisplay || r.userAnswer)}</span>
+                  <strong>首次作答：</strong><span class="ans-user">${escapeHtml(fa.userAnswerDisplay || fa.userAnswer)}</span>
                   &nbsp;→&nbsp;
-                  <strong>正確答案：</strong><span class="ans-correct">${escapeHtml(r.correctAnswer)}</span>
+                  <strong>正確答案：</strong><span class="ans-correct">${escapeHtml(fa.correctAnswer)}</span>
                 </div>
-                <div style="font-size:0.88rem; color:var(--text-main);">${r.explanation}</div>
+                <div style="font-size:0.88rem; color:var(--text-main);">${fa.explanation}</div>
               </div>
             `
               )
@@ -1986,16 +2280,111 @@
           </div>
         `;
 
+    const firstPct = totalAnswered ? Math.round((totalFirstCorrect / totalAnswered) * 100) : 0;
+
     dom.summaryBody.innerHTML = `
-      <div style="text-align:center; padding:8px 0 4px;">
-        <div style="font-size:0.95rem; color:var(--text-muted);">總成績（共 25 題）</div>
-        <div style="font-size:2.3rem; font-weight:800; color:var(--primary);">${totalCorrect} / 25 分</div>
+      <div style="text-align:center; padding:6px 0 4px;">
+        <div style="font-size:0.92rem; color:var(--text-muted);">首次作答成績（以首次送出為準，重練不洗分）</div>
+        <div style="font-size:2.2rem; font-weight:800; color:var(--primary);">${totalFirstCorrect} / 25 分（${firstPct}%）</div>
+        <div style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">
+          已作答 ${totalAnswered} 題 ｜ 重練已訂正 ${totalCorrectedOnRetry} 題 ｜ 使用提示 ${totalUsedHint} 題
+        </div>
       </div>
       <div class="summary-grid">${tilesHtml}</div>
       ${wrongHtml}
     `;
 
     dom.summaryDialog.showModal();
+  }
+
+  function exportReportCsv() {
+    const rows = [["單元", "題號", "題目代碼", "年級", "首次是否答對", "是否使用提示", "首次作答", "正確答案", "目前狀態"]];
+    DATA.sections.forEach((sec) => {
+      (state.activeQuestions[sec.id] || []).forEach((q, idx) => {
+        const fa = state.firstAttempts[q.id];
+        const cur = state.results[q.id];
+        if (!fa) return;
+        const status = fa.isCorrect ? "首次答對" : cur?.isCorrect ? "重練已訂正" : "待訂正";
+        rows.push([
+          sec.title,
+          String(idx + 1),
+          q.id,
+          q.level || "",
+          fa.isCorrect ? "對" : "錯",
+          fa.usedHint ? "是" : "否",
+          fa.userAnswer || "",
+          fa.correctAnswer || "",
+          status
+        ]);
+      });
+    });
+
+    if (rows.length <= 1) {
+      alert("目前還沒有作答紀錄可匯出喔！");
+      return;
+    }
+
+    const csv =
+      "\uFEFF" +
+      rows
+        .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+        .join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `english-learning-report-${getTodayStr()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function openWrongBookDialog() {
+    const today = getTodayStr();
+    const entries = Object.values(state.wrongBook).sort((a, b) => (a.nextDue || "").localeCompare(b.nextDue || ""));
+    const dueEntries = entries.filter((e) => !e.corrected || e.nextDue <= today);
+
+    if (entries.length === 0) {
+      dom.wrongBookBody.innerHTML = `
+        <p style="color:#087f5b; font-weight:700; background:var(--accent-light); padding:16px; border-radius:12px;">
+          🎉 目前錯題本是空的！每當有首次答錯或使用提示的題目，系統會自動收錄並依 1 / 3 / 7 天間隔提醒複習。
+        </p>
+      `;
+      dom.wrongBookDialog.showModal();
+      return;
+    }
+
+    dom.wrongBookBody.innerHTML = `
+      <p style="font-size:0.88rem; color:var(--text-muted); margin-top:0;">
+        共收錄 <strong>${entries.length}</strong> 題，其中 <strong>${dueEntries.length}</strong> 題為今日待複習（依間隔重複 1 → 3 → 7 天自動排程）。
+      </p>
+      <div class="wrong-review-list">
+        ${entries
+          .map((item) => {
+            const sec = DATA.sections.find((s) => s.id === item.sectionId);
+            const isDue = !item.corrected || item.nextDue <= today;
+            const tag = isDue
+              ? `<span class="srs-tag due">今日待複習</span>`
+              : `<span class="srs-tag scheduled">下次複習：${escapeHtml(item.nextDue)}（${item.intervalDays}天間隔）</span>`;
+            return `
+              <div class="wrong-item">
+                <div style="font-weight:800; color:#5c2740; margin-bottom:4px;">
+                  ${sec ? `${sec.icon} ${escapeHtml(sec.title)}` : ""} ${tag}
+                  ${item.corrected ? `<span class="srs-tag corrected">✅ 已訂正</span>` : ""}
+                </div>
+                <div style="font-size:0.9rem; margin-bottom:4px;">
+                  <strong>題目：</strong>${escapeHtml(item.prompt)}
+                </div>
+                <div style="font-size:0.9rem; margin-bottom:4px;">
+                  <strong>正確答案：</strong><span class="ans-correct">${escapeHtml(item.correctAnswer)}</span>
+                </div>
+                <div style="font-size:0.84rem; color:var(--text-muted);">${item.explanation}</div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+    dom.wrongBookDialog.showModal();
   }
 
   // =========================================================================
@@ -2044,37 +2433,62 @@
     const oldList = state.activeQuestions[secId] || [];
     oldList.forEach((q) => {
       delete state.results[q.id];
+      delete state.firstAttempts[q.id];
       delete state.vocabHintShown[q.id];
+      delete state.clozeHintShown[q.id];
       delete state.passageZhShown[q.id];
     });
     state.activeQuestions[secId] = buildSectionQuestions(secId, oldList);
     state.indices[secId] = 0;
     if (secId === "vocab") state.lastAutoSpokenVocabId = null;
+    saveLearningStore();
     renderAll();
   });
 
   dom.refreshAllBtn.addEventListener("click", () => {
     stopRecordingCleanup();
     state.results = {};
+    state.firstAttempts = {};
     state.vocabHintShown = {};
+    state.clozeHintShown = {};
     state.passageZhShown = {};
     state.lastAutoSpokenVocabId = null;
     initAllActiveQuestions(true);
     Object.keys(state.indices).forEach((k) => (state.indices[k] = 0));
+    saveLearningStore();
     renderAll();
   });
 
   dom.resetAllBtn.addEventListener("click", () => {
-    if (!confirm("確定要清除所有單元作答紀錄並重新開始嗎？")) return;
+    if (!confirm("確定要清除本回合所有作答紀錄並重新開始嗎？（錯題本仍會為你保留）")) return;
     stopRecordingCleanup();
     state.results = {};
+    state.firstAttempts = {};
     state.vocabHintShown = {};
+    state.clozeHintShown = {};
     state.passageZhShown = {};
     state.lastAutoSpokenVocabId = null;
     Object.keys(state.indices).forEach((k) => (state.indices[k] = 0));
     state.sectionId = "vocab";
+    saveLearningStore();
     renderAll();
   });
+
+  if (dom.gradeFilterSelect) {
+    dom.gradeFilterSelect.addEventListener("change", () => {
+      stopRecordingCleanup();
+      state.gradeFilter = dom.gradeFilterSelect.value;
+      state.results = {};
+      state.firstAttempts = {};
+      state.vocabHintShown = {};
+      state.clozeHintShown = {};
+      state.lastAutoSpokenVocabId = null;
+      initAllActiveQuestions(false);
+      Object.keys(state.indices).forEach((k) => (state.indices[k] = 0));
+      saveLearningStore();
+      renderAll();
+    });
+  }
 
   dom.openSettingsBtn.addEventListener("click", openSettingsDialog);
   dom.closeSettingsBtn.addEventListener("click", () => dom.settingsDialog.close());
@@ -2102,6 +2516,56 @@
   dom.closeSummaryBtn.addEventListener("click", () => dom.summaryDialog.close());
   dom.closeSummaryFooterBtn.addEventListener("click", () => dom.summaryDialog.close());
 
+  if (dom.exportCsvBtn) dom.exportCsvBtn.addEventListener("click", exportReportCsv);
+  if (dom.printReportBtn) dom.printReportBtn.addEventListener("click", () => window.print());
+
+  if (dom.openWrongBookBtn) dom.openWrongBookBtn.addEventListener("click", openWrongBookDialog);
+  if (dom.closeWrongBookBtn) dom.closeWrongBookBtn.addEventListener("click", () => dom.wrongBookDialog.close());
+  if (dom.closeWrongBookFooterBtn) dom.closeWrongBookFooterBtn.addEventListener("click", () => dom.wrongBookDialog.close());
+  if (dom.clearWrongBookBtn) {
+    dom.clearWrongBookBtn.addEventListener("click", () => {
+      if (!confirm("確定要清空所有錯題本與間隔重複排程嗎？此動作無法復原。")) return;
+      state.wrongBook = {};
+      saveLearningStore();
+      updateWrongBookBadge();
+      openWrongBookDialog();
+    });
+  }
+
+  // 無障礙：字體放大與高對比開關（持久化於 localStorage）
+  function applyUiPrefs(prefs) {
+    document.body.classList.toggle("large-font", Boolean(prefs.largeFont));
+    document.body.classList.toggle("high-contrast", Boolean(prefs.highContrast));
+    if (dom.toggleFontBtn) dom.toggleFontBtn.setAttribute("aria-pressed", String(Boolean(prefs.largeFont)));
+    if (dom.toggleContrastBtn) dom.toggleContrastBtn.setAttribute("aria-pressed", String(Boolean(prefs.highContrast)));
+  }
+
+  function loadUiPrefs() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PREFS) || "{}");
+      applyUiPrefs(saved);
+      return saved;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  const uiPrefs = loadUiPrefs();
+  if (dom.toggleFontBtn) {
+    dom.toggleFontBtn.addEventListener("click", () => {
+      uiPrefs.largeFont = !uiPrefs.largeFont;
+      localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(uiPrefs));
+      applyUiPrefs(uiPrefs);
+    });
+  }
+  if (dom.toggleContrastBtn) {
+    dom.toggleContrastBtn.addEventListener("click", () => {
+      uiPrefs.highContrast = !uiPrefs.highContrast;
+      localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(uiPrefs));
+      applyUiPrefs(uiPrefs);
+    });
+  }
+
   function renderAll() {
     updateApiStatusUI();
     updateOverallProgress();
@@ -2109,7 +2573,12 @@
     renderStage();
   }
 
-  initAllActiveQuestions(false);
+  const restored = loadLearningStore();
+  if (dom.gradeFilterSelect) dom.gradeFilterSelect.value = state.gradeFilter;
+  if (!restored) {
+    initAllActiveQuestions(false);
+    saveLearningStore();
+  }
   renderAll();
 
   // 註冊 PWA Service Worker（支援 iPhone / iPad Safari「加入主畫面」原生 App 體驗與離線快取）

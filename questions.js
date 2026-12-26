@@ -742,7 +742,8 @@ window.ENGLISH_SIM_DATA = {
       chinese: "我聽不到你說話，這裡太吵了。",
       answer: "noisy",
       accepted: ["noisy"],
-      explanation: "【康軒國一 L3-L4 考卷】聽不到聲音代表現場太「吵鬧（noisy）」。"
+      altAccepted: ["loud"],
+      explanation: "【康軒國一 L3-L4 考卷】聽不到對方說話代表現場太「吵鬧（noisy）」，語意上 loud 也可通。"
     },
     {
       id: "c31",
@@ -1304,7 +1305,7 @@ window.ENGLISH_SIM_DATA = {
       kind: "grammar",
       level: "國一",
       category: "康軒國一 L3-L4 考卷",
-      question: "Miller: What ______ at the party? Vickey: Sing, dance, or play games.",
+      question: "Miller: What ______ at the party? Vicky: Sing, dance, or play games.",
       options: [
         { label: "A", text: "can the students do" },
         { label: "B", text: "the students can do" },
