@@ -6,11 +6,41 @@
 
 (() => {
   const DATA = window.ENGLISH_SIM_DATA;
+  const BACKBONE = window.VOCAB_BACKBONE || { themes: [], words: [] };
   const STORAGE_KEY_API = "jh_english_gemini_api_key";
   const STORAGE_KEY_MODEL = "jh_english_gemini_model";
   const STORAGE_KEY_INPUT_MODE = "jh_english_input_mode";
   const STORAGE_KEY_STORE = "jh_english_learning_store_v1";
   const STORAGE_KEY_PREFS = "jh_english_ui_prefs_v1";
+
+  // 合併 1,200 字課綱字彙骨幹與原有 32 題精選課本／考卷單字（不浪費既有例句、音標與解析）
+  const CURATED_VOCAB_MAP = new Map((DATA.vocab || []).map((v) => [v.answer.toLowerCase(), v]));
+  const VOCAB_POOL =
+    BACKBONE.words.length > 0
+      ? BACKBONE.words.map((w) => {
+          const curated = CURATED_VOCAB_MAP.get(w.word.toLowerCase());
+          const posStr = curated ? curated.pos : (w.pos || []).join(" / ");
+          return {
+            id: w.id,
+            level: w.grade_hint || "國一",
+            theme: w.theme,
+            chinese: curated ? curated.chinese : w.zh,
+            pos: posStr,
+            posList: w.pos || [],
+            phonetic: curated ? curated.phonetic : `主題：${w.theme}`,
+            answer: w.word,
+            example: curated ? curated.example : "",
+            exampleZh: curated ? curated.exampleZh : "",
+            explanation: curated
+              ? curated.explanation
+              : `【108 課綱基本 1,200 字・${w.theme}】${w.word} (${posStr}) 意為「${w.zh}」，屬於國中會考必背基本字彙。`
+          };
+        })
+      : DATA.vocab || [];
+
+  function getPoolForSection(secId) {
+    return secId === "vocab" ? VOCAB_POOL : DATA[secId] || [];
+  }
 
   const state = {
     sectionId: "vocab",
@@ -26,6 +56,8 @@
     wrongBook: {}, // 間隔重複錯題本 { [qId]: { id, sectionId, prompt, correctAnswer, explanation, intervalDays, nextDue, streak, wrongCount, corrected, lastResult } }
     activeQuestions: {}, // 目前抽出的 5 大單元各 5 題（共 25 題，可隨時刷新）
     gradeFilter: "all", // "all" | "國一" | "國二"
+    vocabMode: "spell", // "spell"（看中拼英） | "en2zh"（看英選中） | "audio2en"（聽音選字）
+    vocabTheme: "all", // "all" | 37 主題之一
     vocabHintShown: {},
     clozeHintShown: {},
     passageZhShown: {},
@@ -262,7 +294,7 @@
             valid = false;
             return;
           }
-          const byId = new Map((DATA[s.id] || []).map((q) => [q.id, q]));
+          const byId = new Map(getPoolForSection(s.id).map((q) => [q.id, q]));
           const restored = ids.map((id) => byId.get(id)).filter(Boolean);
           if (restored.length < 5) valid = false;
           else state.activeQuestions[s.id] = restored;
@@ -364,10 +396,62 @@
   const LEVEL_ORDER = { 國一: 1, 國二: 2 };
 
   /**
-   * 依單元從 90 題 108 課綱題庫抽選 5 題，確保全系統平均分布於 國一 (13題) 與 國二 (12題)
+   * 同主題／同詞性干擾選項引擎（對應規格書 4.5 & T08：避免雙重正解與不同詞性過於明顯的干擾）
+   */
+  function buildVocabChoices(q, mode) {
+    const targetZh = q.chinese;
+    const targetWord = q.answer.toLowerCase();
+    const firstLetter = targetWord[0];
+    const primaryPos = (q.posList && q.posList[0]) || "";
+
+    const others = VOCAB_POOL.filter((item) => item.id !== q.id && item.chinese !== targetZh && item.answer.toLowerCase() !== targetWord);
+
+    let ranked = [];
+    if (mode === "en2zh") {
+      // 優先同主題且同詞性 -> 同主題 -> 同詞性 -> 其他
+      const tier1 = shuffleArray(others.filter((o) => o.theme === q.theme && primaryPos && (o.posList || []).includes(primaryPos)));
+      const tier2 = shuffleArray(others.filter((o) => o.theme === q.theme && !tier1.includes(o)));
+      const tier3 = shuffleArray(others.filter((o) => o.theme !== q.theme && primaryPos && (o.posList || []).includes(primaryPos)));
+      const tier4 = shuffleArray(others.filter((o) => o.theme !== q.theme && !tier3.includes(o)));
+      ranked = [...tier1, ...tier2, ...tier3, ...tier4];
+    } else {
+      // audio2en（聽音選字）：優先首字母或字長相近 -> 同主題 -> 其他
+      const tier1 = shuffleArray(
+        others.filter((o) => o.answer.toLowerCase()[0] === firstLetter && Math.abs(o.answer.length - targetWord.length) <= 2)
+      );
+      const tier2 = shuffleArray(others.filter((o) => o.theme === q.theme && !tier1.includes(o)));
+      const tier3 = shuffleArray(others.filter((o) => !tier1.includes(o) && !tier2.includes(o)));
+      ranked = [...tier1, ...tier2, ...tier3];
+    }
+
+    const distractors = [];
+    const seenLabels = new Set([mode === "en2zh" ? targetZh : targetWord]);
+    for (const cand of ranked) {
+      if (distractors.length >= 3) break;
+      const key = mode === "en2zh" ? cand.chinese : cand.answer.toLowerCase();
+      if (seenLabels.has(key)) continue;
+      seenLabels.add(key);
+      distractors.push(cand);
+    }
+
+    const combined = shuffleArray([q, ...distractors]);
+    const letters = ["A", "B", "C", "D"];
+    return combined.map((item, idx) => ({
+      label: letters[idx],
+      text: mode === "en2zh" ? item.chinese : item.answer,
+      isAnswer: item.id === q.id
+    }));
+  }
+
+  /**
+   * 依單元從 108 課綱題庫抽選 5 題（第 1 關使用 1,200 字字彙骨幹並支援 37 主題與年級篩選）
    */
   function buildSectionQuestions(secId, prevList = []) {
-    const rawPool = DATA[secId] || [];
+    let rawPool = getPoolForSection(secId);
+    if (secId === "vocab" && state.vocabTheme !== "all") {
+      const themed = rawPool.filter((q) => q.theme === state.vocabTheme);
+      if (themed.length >= 5) rawPool = themed;
+    }
     const pool =
       state.gradeFilter === "all"
         ? rawPool
@@ -666,37 +750,163 @@
     }
   }
 
-  // --- Section 1: 單字遊戲 ---
+  // --- Section 1: 單字遊戲（三種出題法：看中拼英 / 看英選中 / 聽音選字 + 1,200字 37 主題篩選） ---
   function renderVocabQuestion(q, existing) {
+    const mode = state.vocabMode || "spell";
     const hintOn = Boolean(state.vocabHintShown[q.id]);
-    const maskedHint = q.answer[0] + " " + "_ ".repeat(q.answer.length - 1).trim();
+    const maskedHint = q.answer[0] + " " + "_ ".repeat(Math.max(0, q.answer.length - 1)).trim();
+    const themeOptions = [
+      `<option value="all">全部 37 主題（${VOCAB_POOL.length} 字）</option>`,
+      ...(BACKBONE.themes || []).map(
+        (t) => `<option value="${escapeHtml(t)}" ${state.vocabTheme === t ? "selected" : ""}>主題：${escapeHtml(t)}</option>`
+      )
+    ].join("");
 
-    dom.questionBody.innerHTML = `
-      <span class="q-tag">單字拼寫挑戰 · 共 ${q.answer.length} 個字母</span>${renderLevelBadge(q.level)}
-      <div class="vocab-prompt-box">
-        <div class="vocab-chinese">${escapeHtml(q.chinese)}</div>
-        <div class="vocab-meta">
-          <span>詞性：${escapeHtml(q.pos)}</span>
-          <span>音標：${escapeHtml(q.phonetic)}</span>
+    const modeToolbar = `
+      <div class="vocab-mode-toolbar">
+        <div class="mode-toggle-group" role="group" aria-label="單字出題模式切換">
+          <button type="button" class="mode-pill-btn ${mode === "spell" ? "active" : ""}" data-vocab-mode="spell">🔤 看中拼英</button>
+          <button type="button" class="mode-pill-btn ${mode === "en2zh" ? "active" : ""}" data-vocab-mode="en2zh">👀 看英選中</button>
+          <button type="button" class="mode-pill-btn ${mode === "audio2en" ? "active" : ""}" data-vocab-mode="audio2en">🎧 聽音選字</button>
         </div>
-        <div class="audio-controls" style="margin-top:14px;">
-          <button type="button" class="btn btn-primary btn-sm" id="vocabSpeakSlowBtn">🐢 慢速播放發音</button>
-          <button type="button" class="btn btn-outline btn-sm" id="vocabSpeakBtn">🔊 正常速度發音</button>
-        </div>
-        ${hintOn ? `<div class="letter-hint-bar" aria-label="首字母提示">${escapeHtml(maskedHint)}</div>` : ""}
+        <select id="vocabThemeSelect" class="compact-select" aria-label="單字主題篩選">
+          ${themeOptions}
+        </select>
       </div>
-
-      ${renderTextOrHandwritingInput({
-        existing,
-        placeholder: "請輸入對應的英文單字...",
-        ariaLabel: "請輸入英文單字",
-        extraBtnHtml: !existing
-          ? `<button type="button" class="btn btn-outline btn-sm" id="toggleHintBtn">💡 ${hintOn ? "隱藏提示" : "首字母提示"}</button>`
-          : "",
-        tallCanvas: false,
-        kindLabel: "單字"
-      })}
     `;
+
+    // 準備選項（若尚未建立則以同主題／同詞性引擎產生並快取在題目物件上）
+    if (mode === "en2zh" && !q._en2zhChoices) q._en2zhChoices = buildVocabChoices(q, "en2zh");
+    if (mode === "audio2en" && !q._audio2enChoices) q._audio2enChoices = buildVocabChoices(q, "audio2en");
+
+    let bodyHtml = "";
+    if (mode === "spell") {
+      bodyHtml = `
+        <span class="q-tag">看中拼英 · 共 ${q.answer.length} 個字母${q.theme ? ` · ${escapeHtml(q.theme)}` : ""}</span>${renderLevelBadge(q.level)}
+        <div class="vocab-prompt-box">
+          <div class="vocab-chinese">${escapeHtml(q.chinese)}</div>
+          <div class="vocab-meta">
+            <span>詞性：${escapeHtml(q.pos)}</span>
+            <span>${escapeHtml(q.phonetic)}</span>
+          </div>
+          <div class="audio-controls" style="margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="vocabSpeakSlowBtn">🐢 慢速播放發音</button>
+            <button type="button" class="btn btn-outline btn-sm" id="vocabSpeakBtn">🔊 正常速度發音</button>
+          </div>
+          ${hintOn ? `<div class="letter-hint-bar" aria-label="首字母提示">${escapeHtml(maskedHint)}</div>` : ""}
+        </div>
+
+        ${renderTextOrHandwritingInput({
+          existing,
+          placeholder: "請輸入對應的英文單字...",
+          ariaLabel: "請輸入英文單字",
+          extraBtnHtml: !existing
+            ? `<button type="button" class="btn btn-outline btn-sm" id="toggleHintBtn">💡 ${hintOn ? "隱藏提示" : "首字母提示"}</button>`
+            : "",
+          tallCanvas: false,
+          kindLabel: "單字"
+        })}
+      `;
+    } else if (mode === "en2zh") {
+      const choices = q._en2zhChoices;
+      const correctChoice = choices.find((c) => c.isAnswer);
+      bodyHtml = `
+        <span class="q-tag">看英選中 · 同主題干擾選項${q.theme ? ` · ${escapeHtml(q.theme)}` : ""}</span>${renderLevelBadge(q.level)}
+        <div class="vocab-prompt-box">
+          <div class="vocab-chinese" style="font-family:var(--font-en);">${escapeHtml(q.answer)}</div>
+          <div class="vocab-meta">
+            <span>詞性：${escapeHtml(q.pos)}</span>
+            <span>${escapeHtml(q.phonetic)}</span>
+          </div>
+          <div class="audio-controls" style="margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="vocabSpeakSlowBtn">🐢 慢速播放發音</button>
+            <button type="button" class="btn btn-outline btn-sm" id="vocabSpeakBtn">🔊 正常速度發音</button>
+          </div>
+        </div>
+        <div class="options-grid" role="group" aria-label="中文釋義選項">
+          ${choices
+            .map((opt) => {
+              let cls = "option-btn";
+              if (existing) {
+                if (opt.label === correctChoice.label) cls += " selected-correct";
+                else if (opt.label === existing.userAnswer && !existing.isCorrect) cls += " selected-wrong";
+              }
+              return `
+                <button type="button" class="${cls}" data-vocab-choice="${opt.label}" ${existing ? "disabled" : ""}>
+                  <span class="option-label">${opt.label}</span>
+                  <span>${escapeHtml(opt.text)}</span>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+        ${existing ? `<div style="margin-bottom:8px;"><button type="button" class="btn btn-outline btn-sm" id="retryBtn">🔁 重練此題</button></div>` : ""}
+      `;
+    } else {
+      // audio2en：聽音選字
+      const choices = q._audio2enChoices;
+      const correctChoice = choices.find((c) => c.isAnswer);
+      bodyHtml = `
+        <span class="q-tag">🎧 聽音選字 · 聽發音選出正確英文單字${q.theme ? ` · ${escapeHtml(q.theme)}` : ""}</span>${renderLevelBadge(q.level)}
+        <div class="vocab-prompt-box">
+          <div style="font-weight:800; color:#5c2740; margin-bottom:6px;">請聆聽英語發音，選出正確的英文單字</div>
+          <div class="audio-controls" style="margin-top:6px;">
+            <button type="button" class="btn btn-primary btn-sm" id="vocabSpeakSlowBtn">🐢 慢速播放發音</button>
+            <button type="button" class="btn btn-outline btn-sm" id="vocabSpeakBtn">🔊 正常速度發音</button>
+          </div>
+        </div>
+        <div class="options-grid" role="group" aria-label="英文單字選項">
+          ${choices
+            .map((opt) => {
+              let cls = "option-btn";
+              if (existing) {
+                if (opt.label === correctChoice.label) cls += " selected-correct";
+                else if (opt.label === existing.userAnswer && !existing.isCorrect) cls += " selected-wrong";
+              }
+              return `
+                <button type="button" class="${cls}" data-vocab-choice="${opt.label}" ${existing ? "disabled" : ""}>
+                  <span class="option-label">${opt.label}</span>
+                  <span style="font-family:var(--font-en);">${escapeHtml(opt.text)}</span>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+        ${existing ? `<div style="margin-bottom:8px;"><button type="button" class="btn btn-outline btn-sm" id="retryBtn">🔁 重練此題</button></div>` : ""}
+      `;
+    }
+
+    dom.questionBody.innerHTML = modeToolbar + bodyHtml;
+
+    // 綁定三出題法切換
+    dom.questionBody.querySelectorAll("[data-vocab-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextMode = btn.dataset.vocabMode;
+        if (state.vocabMode !== nextMode) {
+          state.vocabMode = nextMode;
+          renderStage();
+        }
+      });
+    });
+
+    // 綁定 37 主題篩選
+    const themeSel = document.getElementById("vocabThemeSelect");
+    if (themeSel) {
+      themeSel.addEventListener("change", () => {
+        state.vocabTheme = themeSel.value;
+        const oldList = state.activeQuestions.vocab || [];
+        oldList.forEach((item) => {
+          delete state.results[item.id];
+          delete state.firstAttempts[item.id];
+          delete state.vocabHintShown[item.id];
+        });
+        state.activeQuestions.vocab = buildSectionQuestions("vocab", oldList);
+        state.indices.vocab = 0;
+        state.lastAutoSpokenVocabId = null;
+        saveLearningStore();
+        renderAll();
+      });
+    }
 
     document.getElementById("vocabSpeakBtn").addEventListener("click", () => {
       speakEnglish(q.answer, 0.9);
@@ -705,31 +915,60 @@
       speakEnglish(q.answer, 0.65);
     });
 
-    // 切換到尚未作答的新單字題時，預設先以慢速自動朗讀該英文單字發音
-    if (!existing && state.lastAutoSpokenVocabId !== q.id) {
+    // 切換到尚未作答的新單字題時，看中拼英與聽音選字皆預設自動慢速朗讀該單字
+    if (!existing && state.lastAutoSpokenVocabId !== q.id && (mode === "spell" || mode === "audio2en")) {
       state.lastAutoSpokenVocabId = q.id;
       speakEnglish(q.answer, 0.65, null, true);
     }
 
-    bindTextFormHandlers(q, (val) => {
-      const isCorrect = normalizeText(val) === normalizeText(q.answer);
-      const diagnostic = isCorrect ? "" : diagnoseSpellingError(val, q.answer);
-      return {
-        isCorrect,
-        userAnswer: val,
-        correctAnswer: q.answer,
-        diagnostic,
-        explanation: `${q.explanation}<br><strong>例句：</strong>${escapeHtml(q.example)}（${escapeHtml(q.exampleZh)}）`,
-        speakText: q.answer
-      };
-    });
+    const extraExample = q.example
+      ? `<br><strong>例句：</strong>${escapeHtml(q.example)}${q.exampleZh ? `（${escapeHtml(q.exampleZh)}）` : ""}`
+      : "";
 
-    const hintBtn = document.getElementById("toggleHintBtn");
-    if (hintBtn) {
-      hintBtn.addEventListener("click", () => {
-        state.vocabHintShown[q.id] = !state.vocabHintShown[q.id];
-        renderStage();
+    if (mode === "spell") {
+      bindTextFormHandlers(q, (val) => {
+        const isCorrect = normalizeText(val) === normalizeText(q.answer);
+        const diagnostic = isCorrect ? "" : diagnoseSpellingError(val, q.answer);
+        return {
+          isCorrect,
+          userAnswer: val,
+          correctAnswer: q.answer,
+          diagnostic,
+          explanation: `${q.explanation}${extraExample}`,
+          speakText: q.answer
+        };
       });
+
+      const hintBtn = document.getElementById("toggleHintBtn");
+      if (hintBtn) {
+        hintBtn.addEventListener("click", () => {
+          state.vocabHintShown[q.id] = !state.vocabHintShown[q.id];
+          renderStage();
+        });
+      }
+    } else {
+      const choices = mode === "en2zh" ? q._en2zhChoices : q._audio2enChoices;
+      const correctChoice = choices.find((c) => c.isAnswer);
+      dom.questionBody.querySelectorAll("[data-vocab-choice]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const chosenLabel = btn.dataset.vocabChoice;
+          const chosenOpt = choices.find((c) => c.label === chosenLabel);
+          const isCorrect = chosenLabel === correctChoice.label;
+          commitQuestionResult("vocab", q, {
+            isCorrect,
+            userAnswer: chosenLabel,
+            userAnswerDisplay: `(${chosenLabel}) ${chosenOpt.text}`,
+            correctAnswer:
+              mode === "en2zh"
+                ? `(${correctChoice.label}) ${q.chinese}（${q.answer}）`
+                : `(${correctChoice.label}) ${q.answer}（${q.chinese}）`,
+            explanation: `${q.explanation}${extraExample}`,
+            speakText: q.answer
+          });
+          renderAll();
+        });
+      });
+      bindRetryHandler(q.id);
     }
   }
 

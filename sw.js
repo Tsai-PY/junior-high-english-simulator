@@ -4,11 +4,12 @@
  *       Google Gemini API / WebSocket 請求不經快取直接連線
  */
 
-const CACHE_NAME = "jh-english-sim-v2";
+const CACHE_NAME = "jh-english-sim-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
+  "./vocab_backbone.js",
   "./app.js",
   "./questions.js",
   "./manifest.json",
