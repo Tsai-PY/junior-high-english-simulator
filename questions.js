@@ -272,6 +272,139 @@ window.ENGLISH_SIM_DATA = {
       example: "We had a great time during the winter holiday.",
       exampleZh: "我們在寒假期間玩得很開心。",
       explanation: "【國二課本核心字】holiday (n.) 拆成 ho-li-day，常說 on a holiday。"
+    },
+    // 康軒國一 L3-L4 模擬考卷補充單字 (12題)
+    {
+      id: "v21",
+      level: "國一",
+      chinese: "事實",
+      pos: "n. 名詞",
+      phonetic: "/fækt/",
+      answer: "fact",
+      example: "In fact, Jill is my sister, not my cousin.",
+      exampleZh: "事實上，吉兒是我的姊妹，不是我的表姊妹。",
+      explanation: "【康軒國一 L3-L4 考卷】fact (n.) 意為「事實」，常搭配片語 in fact（事實上）。"
+    },
+    {
+      id: "v22",
+      level: "國一",
+      chinese: "說話；交談",
+      pos: "v. 動詞",
+      phonetic: "/tɔk/",
+      answer: "talk",
+      example: "Don't talk with your classmate in class.",
+      exampleZh: "上課時不要和同學講話。",
+      explanation: "【康軒國一 L3-L4 考卷】talk (v.) 注意中間的 l 不發音，常說 talk with / talk to（和某人說話）。"
+    },
+    {
+      id: "v23",
+      level: "國一",
+      chinese: "請",
+      pos: "adv. 副詞",
+      phonetic: "/pliz/",
+      answer: "please",
+      example: "Welcome to our house. Please come in.",
+      exampleZh: "歡迎來到我們家，請進。",
+      explanation: "【康軒國一 L3-L4 考卷】please (adv.) 用於禮貌請求或邀請，可放句首或句尾。"
+    },
+    {
+      id: "v24",
+      level: "國一",
+      chinese: "主題",
+      pos: "n. 名詞",
+      phonetic: "/θim/",
+      answer: "theme",
+      example: "E-DA Theme Park is a great place in Kaohsiung.",
+      exampleZh: "義大遊樂世界（主題樂園）是高雄很棒的地方。",
+      explanation: "【康軒國一 L3-L4 考卷】theme (n.) 意為「主題」，theme park 即「主題樂園」。注意 th 咬舌音。"
+    },
+    {
+      id: "v25",
+      level: "國一",
+      chinese: "聲音；嗓音",
+      pos: "n. 名詞",
+      phonetic: "/vɔɪs/",
+      answer: "voice",
+      example: "Lisa's voice is very beautiful. She is a great singer.",
+      exampleZh: "麗莎的嗓音很美，她是一位很棒的歌手。",
+      explanation: "【康軒國一 L3-L4 考卷】voice (n.) 指「人的聲音、嗓音」，區別於 noise（噪音）。"
+    },
+    {
+      id: "v26",
+      level: "國一",
+      chinese: "風格；樣式",
+      pos: "n. 名詞",
+      phonetic: "/staɪl/",
+      answer: "style",
+      example: "Maybe, but it's not my style.",
+      exampleZh: "也許吧，但這不是我的風格。",
+      explanation: "【康軒國一 L3-L4 考卷】style (n.) 意為「風格」，常用句型 It's not my style.（那不是我的風格）。"
+    },
+    {
+      id: "v27",
+      level: "國一",
+      chinese: "吵鬧的",
+      pos: "adj. 形容詞",
+      phonetic: "/ˈnɔɪzi/",
+      answer: "noisy",
+      example: "I can't hear you. It's too noisy here.",
+      exampleZh: "我聽不到你說話，這裡太吵了。",
+      explanation: "【康軒國一 L3-L4 考卷】noisy (adj.) 由名詞 noise（噪音）去 e 加 y 變成形容詞，相反詞為 quiet（安靜的）。"
+    },
+    {
+      id: "v28",
+      level: "國一",
+      chinese: "安靜的",
+      pos: "adj. 形容詞",
+      phonetic: "/ˈkwaɪət/",
+      answer: "quiet",
+      example: "Can't you just be quiet?",
+      exampleZh: "你就不能安靜一點嗎？",
+      explanation: "【康軒國一 L3-L4 考卷】quiet (adj.) 意為「安靜的」，注意拼法是 q-u-i-e-t，別和 quite（相當）搞混喔！"
+    },
+    {
+      id: "v29",
+      level: "國一",
+      chinese: "照片",
+      pos: "n. 名詞",
+      phonetic: "/ˈfoto/",
+      answer: "photo",
+      example: "Look at this photo. It is the Taj Mahal in India.",
+      exampleZh: "看這張照片，這是印度的泰姬瑪哈陵。",
+      explanation: "【康軒國一 L3-L4 考卷】photo (n.) 意為「照片」，複數直接加 s（photos），常說 take a photo（拍照）。"
+    },
+    {
+      id: "v30",
+      level: "國一",
+      chinese: "檢查；查看",
+      pos: "v. 動詞",
+      phonetic: "/tʃɛk/",
+      answer: "check",
+      example: "Don't check your cellphone for messages all the time.",
+      exampleZh: "不要一直查看手機訊息。",
+      explanation: "【康軒國一 L3-L4 考卷】check (v.) 意為「檢查、查看」，拼法為 c-h-e-c-k。"
+    },
+    {
+      id: "v31",
+      level: "國一",
+      chinese: "世界",
+      pos: "n. 名詞",
+      phonetic: "/wɝld/",
+      answer: "world",
+      example: "Mothers are the greatest people in the world.",
+      exampleZh: "媽媽是世界上最偉大的人。",
+      explanation: "【康軒國一 L3-L4 考卷】world (n.) 意為「世界」，常搭配 in the world（在世界上）或 around the world（世界各地）。"
+    },
+    {
+      id: "v32",
+      level: "國一",
+      chinese: "刷子",
+      pos: "n. 名詞",
+      phonetic: "/brʌʃ/",
+      answer: "brush",
+      example: "Where is the brush? It's on the desk.",
+      exampleZh: "刷子在哪裡？在書桌上。",
+      explanation: "【康軒國一 L3-L4 考卷】brush (n./v.) 意為「刷子；刷」，複數為 brushes。"
     }
   ],
 
@@ -499,6 +632,139 @@ window.ENGLISH_SIM_DATA = {
       answer: "went",
       accepted: ["went"],
       explanation: "【國二上・不規則動詞過去式】last month 為過去時間，動詞 go 的不規則過去式為 went。"
+    },
+    // 康軒國一 L3-L4 模擬考卷補充填空 (12題)
+    {
+      id: "c21",
+      level: "國一",
+      before: "In ",
+      after: ", Jill is my sister, not my cousin.",
+      hint: "提示：f_____t（事實上）",
+      chinese: "事實上，吉兒是我的姊妹，不是我的表姊妹。",
+      answer: "fact",
+      accepted: ["fact"],
+      explanation: "【康軒國一 L3-L4 考卷】片語 in fact 表示「事實上」，故填入 fact。"
+    },
+    {
+      id: "c22",
+      level: "國一",
+      before: "Don't ",
+      after: " with your classmate in class.",
+      hint: "提示：t_____k（講話；交談）",
+      chinese: "上課時不要和同學講話。",
+      answer: "talk",
+      accepted: ["talk"],
+      explanation: "【康軒國一 L3-L4 考卷】Don't 後接原形動詞，talk with 表示「和……講話」。"
+    },
+    {
+      id: "c23",
+      level: "國一",
+      before: "Jason: May I come in? Mark: Sure, ",
+      after: ".",
+      hint: "提示：p_____e（請）",
+      chinese: "傑森：我可以進來嗎？馬克：當然，請進。",
+      answer: "please",
+      accepted: ["please"],
+      explanation: "【康軒國一 L3-L4 考卷】回應禮貌請求可用 Sure, please.（當然，請）。"
+    },
+    {
+      id: "c24",
+      level: "國一",
+      before: "E-DA ",
+      after: " Park is a great place in Kaohsiung.",
+      hint: "提示：T_____e（主題樂園）",
+      chinese: "義大主題樂園是高雄很棒的地方。",
+      answer: "Theme",
+      accepted: ["theme"],
+      explanation: "【康軒國一 L3-L4 考卷】Theme Park 意為「主題樂園」，專有名詞字首通常大寫。"
+    },
+    {
+      id: "c25",
+      level: "國一",
+      before: "Ivan is cooking in the ",
+      after: ".",
+      hint: "提示：k_____n（廚房）",
+      chinese: "伊凡正在廚房煮飯。",
+      answer: "kitchen",
+      accepted: ["kitchen"],
+      explanation: "【康軒國一 L3-L4 考卷】cooking（煮飯）的地點是 kitchen（廚房），注意中間有 t。"
+    },
+    {
+      id: "c26",
+      level: "國一",
+      before: "The cat is ",
+      after: " the table.",
+      hint: "提示：方位介系詞（在……下面）",
+      chinese: "那隻貓在桌子下面。",
+      answer: "under",
+      accepted: ["under"],
+      explanation: "【康軒國一 L3-L4 考卷】表示「在……下面」的方位介系詞為 under。"
+    },
+    {
+      id: "c27",
+      level: "國一",
+      before: "The park is ",
+      after: " front of Jerry's house.",
+      hint: "提示：方位片語（在……前面，請填介系詞）",
+      chinese: "公園在傑瑞家前面。",
+      answer: "in",
+      accepted: ["in"],
+      explanation: "【康軒國一 L3-L4 考卷】固定方位片語「in front of」意為「在……前面」，介系詞用 in。"
+    },
+    {
+      id: "c28",
+      level: "國一",
+      before: "My house is ",
+      after: " here. It's not so far.",
+      hint: "提示：方位介系詞（在……附近）",
+      chinese: "我家在這裡附近，不會太遠。",
+      answer: "near",
+      accepted: ["near"],
+      explanation: "【康軒國一 L3-L4 考卷】not so far（不會太遠）呼應「在附近」，使用介系詞 near（next to 才需要加 to）。"
+    },
+    {
+      id: "c29",
+      level: "國一",
+      before: "Lisa's ",
+      after: " is very beautiful. She is a great singer.",
+      hint: "提示：v_____e（聲音；嗓音）",
+      chinese: "麗莎的嗓音很美，她是一位很棒的歌手。",
+      answer: "voice",
+      accepted: ["voice"],
+      explanation: "【康軒國一 L3-L4 考卷】形容歌手的優美嗓音要用 voice。"
+    },
+    {
+      id: "c30",
+      level: "國一",
+      before: "I can't hear you. It's too ",
+      after: " here.",
+      hint: "提示：n_____y（吵鬧的）",
+      chinese: "我聽不到你說話，這裡太吵了。",
+      answer: "noisy",
+      accepted: ["noisy"],
+      explanation: "【康軒國一 L3-L4 考卷】聽不到聲音代表現場太「吵鬧（noisy）」。"
+    },
+    {
+      id: "c31",
+      level: "國一",
+      before: "Put your cellphone down. Don't ",
+      after: " your cellphone for messages all the time.",
+      hint: "提示：c_____k（查看；檢查）",
+      chinese: "把手機放下，不要一直查看手機訊息。",
+      answer: "check",
+      accepted: ["check"],
+      explanation: "【康軒國一 L3-L4 考卷】check one's cellphone for messages 表示「查看手機訊息」。"
+    },
+    {
+      id: "c32",
+      level: "國一",
+      before: "Mothers are the greatest people in the ",
+      after: ".",
+      hint: "提示：w_____d（世界）",
+      chinese: "媽媽是世界上最偉大的人。",
+      answer: "world",
+      accepted: ["world"],
+      explanation: "【康軒國一 L3-L4 考卷】in the world 意為「在世界上」。"
     }
   ],
 
@@ -746,6 +1012,367 @@ window.ENGLISH_SIM_DATA = {
       ],
       answer: "A",
       explanation: "【國二上・授與動詞】give + 物 + to + 人（把某物給某人），搭配介系詞 (A) to（buy/make 則搭配 for）。"
+    },
+    // 康軒國一 L3-L4 模擬考卷補充選擇題 (24題)
+    {
+      id: "g_ex1",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Hey, ______ for the cars on the road. Don't look down at your cellphone all the time!",
+      options: [
+        { label: "A", text: "watch out" },
+        { label: "B", text: "check out" },
+        { label: "C", text: "stand up" },
+        { label: "D", text: "sit down" }
+      ],
+      answer: "A",
+      explanation: "【康軒國一 L3-L4 考卷】watch out for... 意為「小心、注意……」，提醒小心路上的來車，故選 (A)。"
+    },
+    {
+      id: "g_ex2",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Hey! You're too ______ here. Where are your parents?",
+      options: [
+        { label: "A", text: "quiet" },
+        { label: "B", text: "late" },
+        { label: "C", text: "noisy" },
+        { label: "D", text: "special" }
+      ],
+      answer: "C",
+      explanation: "【康軒國一 L3-L4 考卷】在公共場合太吵鬧才會提醒「你在這裡太吵了！你父母呢？」，故選 (C) noisy。"
+    },
+    {
+      id: "g_ex3",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Lisa's ______ is very beautiful. She is a great singer.",
+      options: [
+        { label: "A", text: "noise" },
+        { label: "B", text: "voice" },
+        { label: "C", text: "light" },
+        { label: "D", text: "traffic" }
+      ],
+      answer: "B",
+      explanation: "【康軒國一 L3-L4 考卷】形容歌手優美的「嗓音」要用 (B) voice（noise 是噪音）。"
+    },
+    {
+      id: "g_ex4",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Dora: Those sheep are cute. Ivy: ______ the kangaroos?",
+      options: [
+        { label: "A", text: "How" },
+        { label: "B", text: "Who is" },
+        { label: "C", text: "What about" },
+        { label: "D", text: "How old" }
+      ],
+      answer: "C",
+      explanation: "【康軒國一 L3-L4 考卷】What about + 名詞？表示「那……呢？」，故選 (C) What about。"
+    },
+    {
+      id: "g_ex5",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Cindy: This house is beautiful! Alice: Maybe, but it's not my ______.",
+      options: [
+        { label: "A", text: "style" },
+        { label: "B", text: "idea" },
+        { label: "C", text: "photo" },
+        { label: "D", text: "world" }
+      ],
+      answer: "A",
+      explanation: "【康軒國一 L3-L4 考卷】It's not my style. 意為「這不是我的風格」，故選 (A) style。"
+    },
+    {
+      id: "g_ex6",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Welcome to our house. ______ come in.",
+      options: [
+        { label: "A", text: "Please" },
+        { label: "B", text: "Near" },
+        { label: "C", text: "With" },
+        { label: "D", text: "Around" }
+      ],
+      answer: "A",
+      explanation: "【康軒國一 L3-L4 考卷】祈使句前加 Please 表示禮貌邀請「請進」，故選 (A) Please。"
+    },
+    {
+      id: "g_ex7",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "I can't hear you. It's too ______ here.",
+      options: [
+        { label: "A", text: "quiet" },
+        { label: "B", text: "smart" },
+        { label: "C", text: "late" },
+        { label: "D", text: "noisy" }
+      ],
+      answer: "D",
+      explanation: "【康軒國一 L3-L4 考卷】聽不到對方說話是因為現場太「吵鬧」，故選 (D) noisy。"
+    },
+    {
+      id: "g_ex8",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Look at this ______. It is the Taj Mahal in India.",
+      options: [
+        { label: "A", text: "clerk" },
+        { label: "B", text: "photo" },
+        { label: "C", text: "son" },
+        { label: "D", text: "family" }
+      ],
+      answer: "B",
+      explanation: "【康軒國一 L3-L4 考卷】看這張「照片（photo）」，裡面是印度的泰姬瑪哈陵，故選 (B)。"
+    },
+    {
+      id: "g_ex9",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Lily is singing a ______.",
+      options: [
+        { label: "A", text: "game" },
+        { label: "B", text: "song" },
+        { label: "C", text: "zoo" },
+        { label: "D", text: "dog" }
+      ],
+      answer: "B",
+      explanation: "【康軒國一 L3-L4 考卷】sing a song 意為「唱一首歌」，故選 (B) song。"
+    },
+    {
+      id: "g_ex10",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Let's ______ a sofa for Grandma as her birthday gift.",
+      options: [
+        { label: "A", text: "wait" },
+        { label: "B", text: "upload" },
+        { label: "C", text: "get" },
+        { label: "D", text: "play" }
+      ],
+      answer: "C",
+      explanation: "【康軒國一 L3-L4 考卷】get + 物品 + for + 人 表示「為某人買／準備某物」，故選 (C) get。"
+    },
+    {
+      id: "g_ex11",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Watch out! A cat is ______ the car! The car is going to hit her.",
+      options: [
+        { label: "A", text: "on" },
+        { label: "B", text: "near" },
+        { label: "C", text: "over" },
+        { label: "D", text: "in front of" }
+      ],
+      answer: "D",
+      explanation: "【康軒國一 L3-L4 考卷】車子快要撞到貓，表示貓在車子的「前面（in front of）」，故選 (D)。"
+    },
+    {
+      id: "g_ex12",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Jessie: ______ is the brush? Tom: It's on the desk.",
+      options: [
+        { label: "A", text: "How" },
+        { label: "B", text: "What" },
+        { label: "C", text: "Who" },
+        { label: "D", text: "Where" }
+      ],
+      answer: "D",
+      explanation: "【康軒國一 L3-L4 考卷】答句是 on the desk（地點），詢問地點用疑問詞 (D) Where。"
+    },
+    {
+      id: "g_ex13",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "The cat is ______ the table.",
+      options: [
+        { label: "A", text: "between" },
+        { label: "B", text: "under" },
+        { label: "C", text: "in front" },
+        { label: "D", text: "in" }
+      ],
+      answer: "B",
+      explanation: "【康軒國一 L3-L4 考卷】between 需要兩個對象（A and B），in front 少了 of，只有 (B) under（在桌子下面）正確。"
+    },
+    {
+      id: "g_ex14",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Lucas: What ______ Denny ______? Emma: He can cook.",
+      options: [
+        { label: "A", text: "can; doing" },
+        { label: "B", text: "is; doing" },
+        { label: "C", text: "can; do" },
+        { label: "D", text: "can't; do" }
+      ],
+      answer: "C",
+      explanation: "【康軒國一 L3-L4 考卷】答句是 He can cook.（他會煮飯），問句用「What can + 主詞 + do?」，can 後面接原形動詞 do，故選 (C)。"
+    },
+    {
+      id: "g_ex15",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "My house is ______ here. It's not so far.",
+      options: [
+        { label: "A", text: "next to" },
+        { label: "B", text: "near" },
+        { label: "C", text: "in" },
+        { label: "D", text: "on" }
+      ],
+      answer: "B",
+      explanation: "【康軒國一 L3-L4 考卷】not so far（不太遠）表示「在附近」，here 是地方副詞不與 next to 連用，直接用 (B) near here。"
+    },
+    {
+      id: "g_ex16",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "A: What ______ the boy do? B: He can swim.",
+      options: [
+        { label: "A", text: "can" },
+        { label: "B", text: "can't" },
+        { label: "C", text: "be" },
+        { label: "D", text: "is" }
+      ],
+      answer: "A",
+      explanation: "【康軒國一 L3-L4 考卷】答句用 can 回答能力（He can swim.），問句同樣使用情態助動詞 (A) can。"
+    },
+    {
+      id: "g_ex17",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "The park is ______ front of Jerry's house.",
+      options: [
+        { label: "A", text: "at" },
+        { label: "B", text: "in" },
+        { label: "C", text: "on" },
+        { label: "D", text: "to" }
+      ],
+      answer: "B",
+      explanation: "【康軒國一 L3-L4 考卷】固定方位片語「in front of（在……前面）」，故選 (B) in。"
+    },
+    {
+      id: "g_ex18",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Where is ______ living room?",
+      options: [
+        { label: "A", text: "in the" },
+        { label: "B", text: "the" },
+        { label: "C", text: "in your" },
+        { label: "D", text: "you" }
+      ],
+      answer: "B",
+      explanation: "【康軒國一 L3-L4 考卷】詢問「客廳在哪裡？」主詞是 the living room，前面不需加介系詞 in，故選 (B) the。"
+    },
+    {
+      id: "g_ex19",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "A: ______ in the classroom? B: We can't run or play baseball.",
+      options: [
+        { label: "A", text: "Can we run or play baseball" },
+        { label: "B", text: "What can we do" },
+        { label: "C", text: "Can't we run or play baseball" },
+        { label: "D", text: "What can't we do" }
+      ],
+      answer: "D",
+      explanation: "【康軒國一 L3-L4 考卷】答句沒有 Yes/No，而是直接回答「我們不能跑步或打棒球」，所以問句為 (D) What can't we do（我們不能做什麼）？"
+    },
+    {
+      id: "g_ex20",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Miller: What ______ at the party? Vickey: Sing, dance, or play games.",
+      options: [
+        { label: "A", text: "can the students do" },
+        { label: "B", text: "the students can do" },
+        { label: "C", text: "are the students doing" },
+        { label: "D", text: "the students are doing" }
+      ],
+      answer: "A",
+      explanation: "【康軒國一 L3-L4 考卷】疑問句助動詞要移到主詞前面（can the students do），且答句為原形動詞列舉活動，故選 (A)。"
+    },
+    {
+      id: "g_ex21",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Judy: ______ your sister make cakes? Billy: ______, she can't.",
+      options: [
+        { label: "A", text: "Is; No" },
+        { label: "B", text: "Can; Yes" },
+        { label: "C", text: "Can't; No" },
+        { label: "D", text: "Can't; Yes" }
+      ],
+      answer: "C",
+      explanation: "【康軒國一 L3-L4 考卷】答句後半是 she can't（否定），前半簡答必須搭配 No（前後一致），問句搭配 Can't，故選 (C) Can't; No。"
+    },
+    {
+      id: "g_ex22",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Don't look down at your smartphone ______. Watch out for oncoming cars.",
+      options: [
+        { label: "A", text: "all the time" },
+        { label: "B", text: "in fact" },
+        { label: "C", text: "around the world" },
+        { label: "D", text: "no wonder" }
+      ],
+      answer: "A",
+      explanation: "【康軒國一 L3-L4 考卷】all the time 意為「一直、總是」，提醒別一直低頭看手機，故選 (A)。"
+    },
+    {
+      id: "g_ex23",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "This house is cheap, and it's ______ to a supermarket.",
+      options: [
+        { label: "A", text: "between" },
+        { label: "B", text: "next" },
+        { label: "C", text: "beside" },
+        { label: "D", text: "behind" }
+      ],
+      answer: "B",
+      explanation: "【康軒國一 L3-L4 考卷】後面有介系詞 to，固定方位片語為 next to（在……旁邊），故選 (B) next。"
+    },
+    {
+      id: "g_ex24",
+      kind: "grammar",
+      level: "國一",
+      category: "康軒國一 L3-L4 考卷",
+      question: "Lily: ______ you go to the living room? Jack: No, I can't.",
+      options: [
+        { label: "A", text: "Are" },
+        { label: "B", text: "Can not" },
+        { label: "C", text: "Cannot" },
+        { label: "D", text: "Can't" }
+      ],
+      answer: "D",
+      explanation: "【康軒國一 L3-L4 考卷】否定疑問句開頭只能使用縮寫 (D) Can't（不可用 Can not 或 Cannot 放句首）。"
     }
   ],
 
@@ -951,6 +1578,128 @@ window.ENGLISH_SIM_DATA = {
       chinese: "別忘了帶你的雨傘。",
       phonetic: "國二上不定詞片語",
       explanation: "否定祈使句 Don't forget to + 原形動詞，umbrella 注意有兩個 l。"
+    },
+    // 康軒國一 L3-L4 模擬考卷補充聽寫 (5單字 + 6造句翻譯句)
+    {
+      id: "l19",
+      level: "國一",
+      kind: "單字聽寫",
+      audioText: "quiet",
+      answer: "quiet",
+      accepted: ["quiet"],
+      chinese: "安靜的",
+      phonetic: "/ˈkwaɪət/",
+      explanation: "【康軒國一 L3-L4 考卷】quiet (adj.) 意為「安靜的」，拼法為 q-u-i-e-t。"
+    },
+    {
+      id: "l20",
+      level: "國一",
+      kind: "單字聽寫",
+      audioText: "noisy",
+      answer: "noisy",
+      accepted: ["noisy"],
+      chinese: "吵鬧的",
+      phonetic: "/ˈnɔɪzi/",
+      explanation: "【康軒國一 L3-L4 考卷】noisy (adj.) 意為「吵鬧的」，由 noise 去 e 加 y。"
+    },
+    {
+      id: "l21",
+      level: "國一",
+      kind: "單字聽寫",
+      audioText: "voice",
+      answer: "voice",
+      accepted: ["voice"],
+      chinese: "聲音；嗓音",
+      phonetic: "/vɔɪs/",
+      explanation: "【康軒國一 L3-L4 考卷】voice (n.) 指人聲或嗓音，拼法為 v-o-i-c-e。"
+    },
+    {
+      id: "l22",
+      level: "國一",
+      kind: "單字聽寫",
+      audioText: "style",
+      answer: "style",
+      accepted: ["style"],
+      chinese: "風格",
+      phonetic: "/staɪl/",
+      explanation: "【康軒國一 L3-L4 考卷】style (n.) 意為「風格」，拼法為 s-t-y-l-e。"
+    },
+    {
+      id: "l23",
+      level: "國一",
+      kind: "單字聽寫",
+      audioText: "brush",
+      answer: "brush",
+      accepted: ["brush"],
+      chinese: "刷子",
+      phonetic: "/brʌʃ/",
+      explanation: "【康軒國一 L3-L4 考卷】brush (n.) 意為「刷子」，拼法為 b-r-u-s-h。"
+    },
+    {
+      id: "l24",
+      level: "國一",
+      kind: "短句聽寫",
+      audioText: "The newspapers are on the table.",
+      answer: "The newspapers are on the table.",
+      accepted: ["the newspapers are on the table"],
+      chinese: "報紙在桌子上。",
+      phonetic: "康軒國一考卷造句題",
+      explanation: "【康軒國一 L3-L4 考卷】主詞 The newspapers 為複數，搭配複數 be 動詞 are。"
+    },
+    {
+      id: "l25",
+      level: "國一",
+      kind: "短句聽寫",
+      audioText: "Where are the monkeys?",
+      answer: "Where are the monkeys?",
+      accepted: ["where are the monkeys"],
+      chinese: "猴子們在哪裡？",
+      phonetic: "康軒國一考卷畫線造原問句",
+      explanation: "【康軒國一 L3-L4 考卷】針對地點（on the tree）造原問句要用 Where，主詞 the monkeys 為複數故用 are。"
+    },
+    {
+      id: "l26",
+      level: "國一",
+      kind: "短句聽寫",
+      audioText: "The trees are in the park.",
+      answer: "The trees are in the park.",
+      accepted: ["the trees are in the park"],
+      chinese: "那些樹在公園裡。",
+      phonetic: "康軒國一考卷造句題",
+      explanation: "【康軒國一 L3-L4 考卷】主詞 The trees 為複數，搭配 be 動詞 are + 介系詞片語 in the park。"
+    },
+    {
+      id: "l27",
+      level: "國一",
+      kind: "短句聽寫",
+      audioText: "My cat Lucky is on the TV.",
+      answer: "My cat Lucky is on the TV.",
+      accepted: ["my cat lucky is on the tv"],
+      chinese: "我的貓 Lucky 在電視機上。",
+      phonetic: "康軒國一考卷翻譯題",
+      explanation: "【康軒國一 L3-L4 考卷】人名或寵物名 Lucky 字首大寫，TV 兩個字母皆大寫。"
+    },
+    {
+      id: "l28",
+      level: "國一",
+      kind: "短句聽寫",
+      audioText: "Where is your sister?",
+      answer: "Where is your sister?",
+      accepted: ["where is your sister"],
+      chinese: "你姐姐在哪裡？",
+      phonetic: "康軒國一考卷翻譯題",
+      explanation: "【康軒國一 L3-L4 考卷】詢問單數對象的位置用 Where is ...?。"
+    },
+    {
+      id: "l29",
+      level: "國一",
+      kind: "短句聽寫",
+      audioText: "It is under the table.",
+      answer: "It is under the table.",
+      accepted: ["it is under the table", "it's under the table"],
+      chinese: "它在桌子下。",
+      phonetic: "康軒國一考卷翻譯題",
+      explanation: "【康軒國一 L3-L4 考卷】方位介系詞 under 表示「在……下面」。"
     }
   ],
 
@@ -1086,6 +1835,71 @@ window.ENGLISH_SIM_DATA = {
       chinese: "搭新幹線去京都非常快。",
       focusTip: "發音重點：Taking 重音在第一音節；very 的 v 咬下唇；fast 尾音 st 清楚。",
       explanation: "【國二上・動名詞當主詞】用 Taking... 當主詞介紹日本交通特色！"
+    },
+    // 康軒國一 L3-L4 模擬考卷補充口說句 (8題)
+    {
+      id: "s17",
+      level: "國一",
+      sentence: "Welcome to our house. Please come in.",
+      chinese: "歡迎來到我們家，請進。",
+      focusTip: "發音重點：Welcome 重音在 Wel-；Please 母音拉長 /pliz/；come in 可自然連音。",
+      explanation: "【康軒國一 L3-L4 考卷】非常實用的接待客人禮貌用語！"
+    },
+    {
+      id: "s18",
+      level: "國一",
+      sentence: "Watch out for the cars on the road.",
+      chinese: "小心路上的車子。",
+      focusTip: "發音重點：Watch 尾音 /tʃ/ 清楚；cars 複數尾音 /z/；road 母音唸 /o/。",
+      explanation: "【康軒國一 L3-L4 考卷】片語 watch out for（小心……）是過馬路最常聽到的提醒句。"
+    },
+    {
+      id: "s19",
+      level: "國一",
+      sentence: "Where is your sister? Is she in her room?",
+      chinese: "你姐姐在哪裡？她在她的房間裡嗎？",
+      focusTip: "發音重點：第一個 Wh- 問句語調下降，第二個 Yes/No 問句句尾 room 語調上揚。",
+      explanation: "【康軒國一 L3-L4 考卷】同時練習兩種疑問句的自然語調變化！"
+    },
+    {
+      id: "s20",
+      level: "國一",
+      sentence: "The park is in front of Jerry's house.",
+      chinese: "公園在傑瑞家前面。",
+      focusTip: "發音重點：front 母音唸 /ʌ/；front of 可自然連音；house 尾音 /s/ 清楚。",
+      explanation: "【康軒國一 L3-L4 考卷】熟悉重要方位片語 in front of 的流暢朗讀。"
+    },
+    {
+      id: "s21",
+      level: "國一",
+      sentence: "My cat Lucky is on the TV.",
+      chinese: "我的貓 Lucky 在電視機上。",
+      focusTip: "發音重點：cat 蝴蝶音 /æ/ 嘴巴張大；Lucky 重音在 Luck-；TV 兩字母清楚分開唸。",
+      explanation: "【康軒國一 L3-L4 考卷】考卷翻譯原句，練習清楚唸出主詞與方位介系詞 on。"
+    },
+    {
+      id: "s22",
+      level: "國一",
+      sentence: "I can't hear you. It's too noisy here.",
+      chinese: "我聽不到你說話，這裡太吵了。",
+      focusTip: "發音重點：can't 尾音 /t/ 輕點；hear 與 here 同音 /hɪr/；noisy 重音在第一音節。",
+      explanation: "【康軒國一 L3-L4 考卷】練習分辨與自然唸出同音字 hear（聽見）與 here（這裡）。"
+    },
+    {
+      id: "s23",
+      level: "國一",
+      sentence: "Mothers are the greatest people in the world.",
+      chinese: "媽媽是世界上最偉大的人。",
+      focusTip: "發音重點：Mothers 的 th 咬舌有聲 /ð/；greatest 重音在 great-；world 捲舌清楚。",
+      explanation: "【康軒國一 L3-L4 考卷】溫暖感人的課本好句，注意 world 的捲舌與尾音 /ld/。"
+    },
+    {
+      id: "s24",
+      level: "國一",
+      sentence: "The newspapers are on the table.",
+      chinese: "報紙在桌子上。",
+      focusTip: "發音重點：newspapers 重音在 news-，字尾 s 唸 /z/；table 尾音 l 輕頂上顎。",
+      explanation: "【康軒國一 L3-L4 考卷】考卷造句原句，複數名詞 newspapers 搭配 are。"
     }
   ]
 };
