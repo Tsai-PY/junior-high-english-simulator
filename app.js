@@ -7,11 +7,17 @@
 (() => {
   const DATA = window.ENGLISH_SIM_DATA;
   const BACKBONE = window.VOCAB_BACKBONE || { themes: [], words: [] };
-  const STORAGE_KEY_API = "jh_english_gemini_api_key";
+  const API_BASE_URL = "https://english-sim-api.tsai-py.workers.dev";
+  const LIVE_WS_URL = "wss://english-sim-api.tsai-py.workers.dev/api/live";
   const STORAGE_KEY_MODEL = "jh_english_gemini_model";
   const STORAGE_KEY_INPUT_MODE = "jh_english_input_mode";
   const STORAGE_KEY_STORE = "jh_english_learning_store_v1";
   const STORAGE_KEY_PREFS = "jh_english_ui_prefs_v1";
+
+  // 安全清理：移除舊版可能殘留於瀏覽器 localStorage 的金鑰，所有金鑰一律僅存於 Cloudflare 後端 Secret
+  try {
+    localStorage.removeItem("jh_english_gemini_api_key");
+  } catch (_) {}
 
   // 合併 2,000 字課綱字彙骨幹（基本 1,200 會考核心＋常用 800 國三加深）與原有精選課本／考卷單字
   const CURATED_VOCAB_MAP = new Map((DATA.vocab || []).map((v) => [v.answer.toLowerCase(), v]));
@@ -73,7 +79,9 @@
     pendingAutoSpeak: null, // { text, rate } 當瀏覽器阻擋首次自動播放時，於首次點擊或聚焦輸入框立即補播
     inputMode: localStorage.getItem(STORAGE_KEY_INPUT_MODE) || "keyboard", // "keyboard" | "handwriting"
     isCheckingHandwriting: false,
-    apiKey: localStorage.getItem(STORAGE_KEY_API) || "",
+    backendChecked: false,
+    backendReady: false,
+    backendError: "",
     model: localStorage.getItem(STORAGE_KEY_MODEL) || "gemini-3.5-flash-lite",
 
     // Gemini Live API (gemini-3.8-live) 即時語音連線狀態（第 5 關）
@@ -131,10 +139,10 @@
     apiStatusDot: document.getElementById("apiStatusDot"),
     settingsDialog: document.getElementById("settingsDialog"),
     settingsForm: document.getElementById("settingsForm"),
-    apiKeyInput: document.getElementById("apiKeyInput"),
+    backendStatusBanner: document.getElementById("backendStatusBanner"),
     modelSelect: document.getElementById("modelSelect"),
     closeSettingsBtn: document.getElementById("closeSettingsBtn"),
-    clearApiKeyBtn: document.getElementById("clearApiKeyBtn"),
+    recheckBackendBtn: document.getElementById("recheckBackendBtn"),
     openSummaryBtn: document.getElementById("openSummaryBtn"),
     summaryDialog: document.getElementById("summaryDialog"),
     summaryBody: document.getElementById("summaryBody"),
@@ -649,13 +657,47 @@
   // =========================================================================
 
   function updateApiStatusUI() {
-    if (state.apiKey) {
+    if (state.backendReady) {
       dom.apiStatusDot.classList.add("connected");
-      dom.openSettingsBtn.title = `已連線 Google AI (${state.model})`;
+      dom.openSettingsBtn.title = `Cloudflare 安全後端已就緒（模型：${state.model}）`;
     } else {
       dom.apiStatusDot.classList.remove("connected");
-      dom.openSettingsBtn.title = "尚未設定 Google AI API Key";
+      dom.openSettingsBtn.title = state.backendChecked
+        ? "Cloudflare 後端尚未設定 GEMINI_API_KEY Secret"
+        : "正在檢查 Cloudflare 安全後端連線...";
     }
+    if (dom.backendStatusBanner) {
+      if (!state.backendChecked) {
+        dom.backendStatusBanner.innerHTML = "⏳ 正在檢查 Cloudflare 後端連線狀態...";
+      } else if (state.backendReady) {
+        dom.backendStatusBanner.innerHTML =
+          "✅ <strong>Cloudflare 安全後端已連線且 AI 就緒！</strong><br>學生可直接使用「iPad 手寫自動辨識」與「Gemini Live 即時口說評分」，無需輸入任何 API Key。";
+      } else if (state.backendError) {
+        dom.backendStatusBanner.innerHTML = `⚠️ <strong>無法連線至 Cloudflare 後端</strong>：${escapeHtml(state.backendError)}`;
+      } else {
+        dom.backendStatusBanner.innerHTML =
+          "⚠️ <strong>Cloudflare 後端已上線，但尚未設定 <code>GEMINI_API_KEY</code> Secret。</strong><br>" +
+          "請管理員前往 <strong>Cloudflare Dashboard → Workers &amp; Pages → <code>english-sim-api</code> → Settings → Variables and Secrets</strong> 新增 Secret：<code>GEMINI_API_KEY</code>，完成後重新整理即可啟用！";
+      }
+    }
+  }
+
+  async function checkBackendHealth() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/health`, { method: "GET", cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      state.backendChecked = true;
+      state.backendReady = Boolean(data && data.ok && data.aiReady);
+      state.backendError = "";
+    } catch (err) {
+      state.backendChecked = true;
+      state.backendReady = false;
+      state.backendError = err.message || "網路連線失敗";
+    }
+    updateApiStatusUI();
+    if (state.sectionId === "speaking") renderStage();
+    return state.backendReady;
   }
 
   function updateOverallProgress() {
@@ -715,6 +757,7 @@
         stopRecordingCleanup();
         state.sectionId = btn.dataset.section;
         renderAll();
+  checkBackendHealth();
       });
     });
   }
@@ -746,6 +789,7 @@
         if (state.sectionId !== "speaking") stopRecordingCleanup();
         state.indices[state.sectionId] = Number(dot.dataset.idx);
         renderAll();
+  checkBackendHealth();
       });
     });
   }
@@ -947,6 +991,7 @@
         state.lastAutoSpokenVocabId = null;
         saveLearningStore();
         renderAll();
+  checkBackendHealth();
       });
     }
 
@@ -1008,6 +1053,7 @@
             speakText: q.answer
           });
           renderAll();
+  checkBackendHealth();
         });
       });
       bindRetryHandler(q.id);
@@ -1162,6 +1208,7 @@
             : correctOpt.text
         });
         renderAll();
+  checkBackendHealth();
       });
     });
 
@@ -1216,9 +1263,9 @@
     });
   }
 
-  // --- Section 5: 看英文句子考發音 (Google Gemini Live API 即時語音串流) ---
+  // --- Section 5: 看英文句子考發音 (Google Gemini Live API 即時語音串流，經 Cloudflare 安全後端代理) ---
   function renderSpeakingQuestion(q, existing) {
-    const hasKey = Boolean(state.apiKey);
+    const hasBackendAi = Boolean(state.backendReady);
     const isLive = state.liveStatus === "listening" || state.liveStatus === "speaking";
     const isConnecting = state.liveStatus === "connecting";
 
@@ -1228,16 +1275,16 @@
     }
 
     dom.questionBody.innerHTML = `
-      <div class="ai-mode-banner ${hasKey ? "ready" : ""}">
+      <div class="ai-mode-banner ${hasBackendAi ? "ready" : ""}">
         <div>
           ${
-            hasKey
-              ? `✅ <strong>Google Gemini Live 即時口說已就緒</strong>（模型：<code>gemini-3.8-live</code>）— 開啟後直接開口唸，不用按停止錄音，AI 會即時聽完語音糾正並自動評分！`
-              : `⚠️ <strong>尚未設定 Google AI API Key</strong> — 請點擊右側設定金鑰以啟用 Gemini Live 即時語音評分；或先使用「免金鑰語音辨識試用」。`
+            hasBackendAi
+              ? `✅ <strong>Cloudflare 安全後端已就緒（Gemini Live 即時口說）</strong>— 金鑰受 Cloudflare 保護不外洩，開啟後直接開口唸即可即時語音糾正並自動評分！`
+              : `⚠️ <strong>Cloudflare AI 後端尚未設定金鑰</strong> — 請管理員於 Cloudflare Worker（<code>english-sim-api</code>）設定 <code>GEMINI_API_KEY</code> Secret；學生也可先直接點下方綠色「免金鑰語音比對」練習！`
           }
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="bannerSettingsBtn">
-          ${hasKey ? "更換設定" : "⚙️ 設定 Google AI Key"}
+          ${hasBackendAi ? "☁️ 後端狀態" : "☁️ 查看設定說明"}
         </button>
       </div>
 
@@ -1435,6 +1482,7 @@
         if (notice) notice.classList.remove("visible");
         commitQuestionResult(state.sectionId, q, evaluator(val));
         renderAll();
+  checkBackendHealth();
       });
     }
 
@@ -1647,10 +1695,13 @@
         return;
       }
 
-      if (!state.apiKey) {
-        alert("手寫自動辨識需要使用 Google AI（Gemini）視覺功能，請先設定 Google AI API Key！");
-        openSettingsDialog();
-        return;
+      if (!state.backendReady) {
+        const ok = await checkBackendHealth();
+        if (!ok) {
+          alert("手寫自動辨識由 Cloudflare 安全後端代理 Google AI，請先在 Cloudflare Dashboard 設定 GEMINI_API_KEY Secret！");
+          openSettingsDialog();
+          return;
+        }
       }
 
       const t0 = performance.now();
@@ -1677,12 +1728,13 @@
         commitQuestionResult(state.sectionId, q, evalRes);
         state.isCheckingHandwriting = false;
         renderAll();
+  checkBackendHealth();
       } catch (err) {
         console.error("Handwriting recognition failed:", err);
         state.isCheckingHandwriting = false;
         checkBtn.disabled = false;
         checkBtn.textContent = "✍️ 手寫完畢請檢查";
-        alert(`Google AI 手寫辨識失敗：${err.message}\n請檢查右上角 Google AI API Key 設定與網路連線。`);
+        alert(`AI 手寫辨識失敗：${err.message}\n請檢查右上角 Cloudflare 後端連線狀態與網路連線。`);
       }
     });
 
@@ -1690,83 +1742,26 @@
   }
 
   /**
-   * 呼叫 Google Gemini Interactions API（遇 503/429 尖峰負載時自動切換備援模型重試）
-   */
-  async function callGeminiInteraction({ input, responseSchema, preferFastModel = false }) {
-    const preferred = preferFastModel ? "gemini-3.5-flash-lite" : (state.model || "gemini-3.5-flash-lite");
-    const candidates = Array.from(
-      new Set([preferred, "gemini-3.5-flash-lite", "gemini-4-argon", "gemini-4-hydrogen", "gemini-4-neon"])
-    );
-
-    let lastErr = null;
-    for (const modelName of candidates) {
-      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": state.apiKey
-        },
-        body: JSON.stringify({
-          model: modelName,
-          store: false,
-          input,
-          response_format: {
-            type: "text",
-            mime_type: "application/json",
-            schema: responseSchema
-          }
-        })
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        const rawText = extractInteractionText(data);
-        if (!rawText) {
-          throw new Error("Google AI 未回傳可解析的結果");
-        }
-        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-        return JSON.parse(cleaned);
-      }
-
-      const errText = await res.text();
-      lastErr = new Error(`HTTP ${res.status} (${modelName}) - ${errText.slice(0, 220)}`);
-      // 僅針對暫時性負載過高 (503/429/500) 自動切換下一個備援模型
-      if (res.status === 503 || res.status === 429 || res.status === 500) {
-        console.warn(`Model ${modelName} busy (${res.status}), trying fallback...`);
-        continue;
-      }
-      throw lastErr;
-    }
-
-    throw lastErr || new Error("Google AI 目前暫時繁忙，請稍後再試");
-  }
-
-  /**
-   * 極速呼叫 Google Gemini (預設 gemini-3.5-flash-lite) 辨識學生手寫英文
+   * 透過 Cloudflare 安全後端（POST /api/handwriting）極速辨識學生手寫英文（前端不含任何 API Key）
    */
   async function recognizeHandwritingWithGemini(imgBase64, mimeType = "image/jpeg") {
-    const prompt =
-      "Transcribe the handwritten English letters verbatim. Do NOT fix spelling mistakes (e.g. freind -> freind). If written on two lines, join top-to-bottom with a single space. Output JSON only.";
-
-    const responseSchema = {
-      type: "object",
-      properties: {
-        recognized_text: {
-          type: "string",
-          description: "Exact handwritten English text without auto-correcting spelling."
-        }
+    const res = await fetch(`${API_BASE_URL}/api/handwriting`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
       },
-      required: ["recognized_text"]
-    };
-
-    return callGeminiInteraction({
-      preferFastModel: true,
-      input: [
-        { type: "text", text: prompt },
-        { type: "image", data: imgBase64, mime_type: mimeType }
-      ],
-      responseSchema
+      body: JSON.stringify({
+        imageBase64: imgBase64,
+        mimeType,
+        preferredModel: state.model || "gemini-3.5-flash-lite"
+      })
     });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    return data;
   }
 
   function bindRetryHandler(qId) {
@@ -1778,6 +1773,7 @@
           state.lastAutoSpokenVocabId = null;
         }
         renderAll();
+  checkBackendHealth();
       });
     }
   }
@@ -1883,9 +1879,12 @@
   }
 
   async function startGeminiLiveSession(q, reuseMic = false) {
-    if (!state.apiKey) {
-      openSettingsDialog();
-      return;
+    if (!state.backendReady) {
+      const ok = await checkBackendHealth();
+      if (!ok) {
+        openSettingsDialog();
+        return;
+      }
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1930,8 +1929,7 @@
       }
       state.liveNextPlayTime = state.livePlaybackCtx.currentTime;
 
-      const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(state.apiKey)}`;
-      const ws = new WebSocket(wsUrl);
+      const ws = new WebSocket(LIVE_WS_URL);
       state.liveWs = ws;
 
       ws.onopen = () => {
@@ -2463,6 +2461,7 @@
       });
       state.isEvaluating = false;
       renderAll();
+  checkBackendHealth();
     };
 
     rec.onerror = (event) => {
@@ -2486,9 +2485,10 @@
   // =========================================================================
 
   function openSettingsDialog() {
-    dom.apiKeyInput.value = state.apiKey;
     dom.modelSelect.value = state.model;
+    updateApiStatusUI();
     dom.settingsDialog.showModal();
+    checkBackendHealth();
   }
 
   function openSummaryDialog() {
@@ -2686,6 +2686,7 @@
       }
     }
     renderAll();
+  checkBackendHealth();
   });
 
   dom.nextBtn.addEventListener("click", () => {
@@ -2694,6 +2695,7 @@
     if (curIdx < qs.length - 1) {
       state.indices[state.sectionId] = curIdx + 1;
       renderAll();
+  checkBackendHealth();
     } else {
       stopRecordingCleanup();
       const secIdx = DATA.sections.findIndex((s) => s.id === state.sectionId);
@@ -2702,6 +2704,7 @@
         state.sectionId = nextSec.id;
         state.indices[nextSec.id] = 0;
         renderAll();
+  checkBackendHealth();
       } else {
         openSummaryDialog();
       }
@@ -2724,6 +2727,7 @@
     if (secId === "vocab") state.lastAutoSpokenVocabId = null;
     saveLearningStore();
     renderAll();
+  checkBackendHealth();
   });
 
   dom.refreshAllBtn.addEventListener("click", () => {
@@ -2738,6 +2742,7 @@
     Object.keys(state.indices).forEach((k) => (state.indices[k] = 0));
     saveLearningStore();
     renderAll();
+  checkBackendHealth();
   });
 
   dom.resetAllBtn.addEventListener("click", () => {
@@ -2753,6 +2758,7 @@
     state.sectionId = "vocab";
     saveLearningStore();
     renderAll();
+  checkBackendHealth();
   });
 
   function syncGradeFilterUI() {
@@ -2778,6 +2784,7 @@
     syncGradeFilterUI();
     saveLearningStore();
     renderAll();
+  checkBackendHealth();
   }
 
   if (dom.gradeFilterSelect) {
@@ -2802,22 +2809,22 @@
 
   dom.settingsForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    state.apiKey = dom.apiKeyInput.value.trim();
     state.model = dom.modelSelect.value;
-    localStorage.setItem(STORAGE_KEY_API, state.apiKey);
     localStorage.setItem(STORAGE_KEY_MODEL, state.model);
     updateApiStatusUI();
     dom.settingsDialog.close();
     renderStage();
   });
 
-  dom.clearApiKeyBtn.addEventListener("click", () => {
-    state.apiKey = "";
-    dom.apiKeyInput.value = "";
-    localStorage.removeItem(STORAGE_KEY_API);
-    updateApiStatusUI();
-    renderStage();
-  });
+  if (dom.recheckBackendBtn) {
+    dom.recheckBackendBtn.addEventListener("click", async () => {
+      dom.recheckBackendBtn.disabled = true;
+      dom.recheckBackendBtn.textContent = "⏳ 檢查中...";
+      await checkBackendHealth();
+      dom.recheckBackendBtn.disabled = false;
+      dom.recheckBackendBtn.textContent = "🔄 重新檢查連線";
+    });
+  }
 
   dom.openSummaryBtn.addEventListener("click", openSummaryDialog);
   dom.closeSummaryBtn.addEventListener("click", () => dom.summaryDialog.close());
@@ -2887,6 +2894,7 @@
     saveLearningStore();
   }
   renderAll();
+  checkBackendHealth();
 
   // 註冊 PWA Service Worker（支援 iPhone / iPad Safari「加入主畫面」原生 App 體驗與離線快取）
   if ("serviceWorker" in navigator) {

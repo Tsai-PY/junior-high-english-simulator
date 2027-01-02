@@ -46,9 +46,9 @@
         <button type="button" class="btn btn-outline btn-sm" id="toggleContrastBtn" title="切換高對比無障礙模式" aria-pressed="false">
           ◐
         </button>
-        <button type="button" class="btn btn-outline btn-sm" id="openSettingsBtn" title="教師／家長進階 Google AI 設定">
+        <button type="button" class="btn btn-outline btn-sm" id="openSettingsBtn" title="Cloudflare 安全後端與 AI 狀態">
           <span class="api-status-dot" id="apiStatusDot" aria-hidden="true"></span>
-          ⚙️ AI
+          ☁️ AI
         </button>
       </div>
     </div>
@@ -112,41 +112,38 @@
     </footer>
   </main>
 
-  <!-- Google AI API Key 設定視窗 (Native Dialog) -->
+  <!-- Cloudflare 安全後端與 AI 模型設定視窗 (Native Dialog) -->
   <dialog class="modal" id="settingsDialog" aria-labelledby="settingsDialogTitle">
     <form method="dialog" id="settingsForm">
       <div class="modal-header">
-        <h3 id="settingsDialogTitle">⚙️ Google AI (Gemini) 發音評分設定</h3>
+        <h3 id="settingsDialogTitle">☁️ Cloudflare 安全後端與 AI 設定</h3>
         <button type="button" class="btn btn-outline btn-sm" id="closeSettingsBtn" aria-label="關閉">✕</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label for="apiKeyInput">Google Gemini API Key</label>
-          <input
-            type="password"
-            id="apiKeyInput"
-            placeholder="請貼上 AIzaSy... 開頭的 API Key"
-            autocomplete="off"
-          />
+          <label>後端代理連線狀態（金鑰零外洩架構）</label>
+          <div id="backendStatusBanner" style="padding:12px 14px; border-radius:10px; background:#fff5f7; border:1.5px solid #f3c4d7; font-size:0.9rem; line-height:1.6;">
+            ⏳ 正在檢查 Cloudflare 後端狀態...
+          </div>
           <p class="help-text">
-            用於第 5 單元「AI 口說發音考驗」，會將你的錄音送交 Google Gemini AI 進行真實語音發音評分與糾正。金鑰僅儲存在你的瀏覽器本機（localStorage），不會上傳到任何第三方伺服器。
+            🔒 <strong>安全架構</strong>：本系統採「前端 GitHub Pages ＋ 後端 Cloudflare Workers」分工。Google Gemini API Key 僅儲存在 Cloudflare Workers 的加密環境變數（Secret：<code>GEMINI_API_KEY</code>）中，<strong>絕不寫入前端程式碼、不存入瀏覽器，也不會外洩至 GitHub</strong>。
             <br />
-            尚未申請金鑰？可前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> 免費取得。
+            後端位址：<code>https://english-sim-api.tsai-py.workers.dev</code>
           </p>
         </div>
 
         <div class="form-group">
-          <label for="modelSelect">Google AI 評分模型</label>
+          <label for="modelSelect">手寫辨識優先模型（由 Cloudflare 後端代為呼叫）</label>
           <select id="modelSelect">
-            <option value="gemini-4-hydrogen">gemini-4-hydrogen（推薦：多模態語音與手寫辨識）</option>
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（輕量極速・高承載不易忙碌）</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推薦：極速輕量・高承載不易忙碌）</option>
             <option value="gemini-4-argon">gemini-4-argon（穩定高速推理）</option>
-            <option value="gemini-4-neon">gemini-4-neon（進階語音細節分析）</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen（多模態辨識）</option>
+            <option value="gemini-4-neon">gemini-4-neon（進階辨識分析）</option>
           </select>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline" id="clearApiKeyBtn">清除金鑰</button>
+        <button type="button" class="btn btn-outline" id="recheckBackendBtn">🔄 重新檢查連線</button>
         <button type="submit" class="btn btn-primary" id="saveSettingsBtn">儲存設定</button>
       </div>
     </form>
